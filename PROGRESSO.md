@@ -131,7 +131,9 @@ A sessão abriu com o Radar INMETRO e o projeto 2 do questionário (consulta ao 
 
 **Arquivos:** `supabase/functions/ler-notificacao/*`, `supabase/functions/_shared/{http,http.test}.ts`, `supabase/functions/form-submit/index.ts`, `supabase/config.toml`, `src/lib/{notificacao,anexos,imagens,lerNotificacao,enquadramentos}.ts` e testes, `src/pages/{Notificacao,Questionario,Form,Home}.tsx`, `src/components/{EtiquetaLida,CampoEnquadramento}.tsx`, `src/components/questionario/Resumo.tsx`, `src/App.tsx`, `src/index.css`, `scripts/ocr-eval/*`, `scripts/lib/ocr-eval{,.test}.ts`, `package.json` (`pdfjs-dist` 6.3.289), `.env*.example`, `.gitignore`, `CLAUDE.md`, `PENDENCIAS.md`.
 
-**Falta (no `PENDENCIAS.md`):** texto de privacidade, preço oficial, eval com as notificações reais, publicação e teste ponta a ponta no celular.
+- **Revisão final** (revisor independente; "com correções"): o PDF passou ao build legado do pdf.js (o moderno usa APIs sem polyfill que faltam em muitos celulares); exercitar o PDF no navegador revelou que `doc.destroy()` não existe no pdf.js 6 e **todo PDF falhava** — agora quem libera é a tarefa de carregamento; a leitura de uma multa largada não passa mais para o caso de outra (a cópia ao caso exige data-limite ou enquadramento batendo, e "Prefiro preencher à mão" descarta a leitura); a primeira leitura substitui respostas antigas; teto de 300 leituras por hora por instância. Os menores ficaram no `PENDENCIAS.md`.
+
+**Falta (no `PENDENCIAS.md`):** texto de privacidade, preço oficial, chave e saldo da DeepSeek separados, eval com as notificações reais, publicação e teste ponta a ponta no celular.
 
 ## Sessão de 15–17/10/2026 — Enquadramento por lista, com a tabela da SENATRAN (branch `feat/enquadramento-por-lista`)
 
