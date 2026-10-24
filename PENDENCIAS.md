@@ -8,7 +8,7 @@ Lista bruta do que ainda está em aberto. O contexto de cada item está no `PROG
 - `#N` é o número estável da pendência em `PROGRESSO.md › Pendências e decisões em aberto`. Item sem número não tem entrada lá.
 - Sem explicação aqui: uma linha por item.
 
-*Atualizado em 2026-10-15.*
+*Atualizado em 2026-10-23.*
 
 ---
 
@@ -47,10 +47,11 @@ Lista bruta do que ainda está em aberto. O contexto de cada item está no `PROG
 
 ## Radar INMETRO (RJ)
 
-Plano: `PLANO-verificacao-radar-inmetro.md`. Fases 0, 1, 3 entregues; Fase 2 só como carga manual.
+Plano: `PLANO-verificacao-radar-inmetro.md`. Fases 0, 1, 3 entregues; Fase 2 só como carga manual; Fase 7 (OCR) implementada na `feat/ocr-notificacao` (seção própria abaixo).
 
 - **#18 Fase 0.5 — calibração** com 8 a 10 notificações reais do RJ; escrever `docs/verificacao-radar-calibracao.md`. *Bloqueia a §5.4.* → Sessão de 03/09/2026 (noite)
   - Medir junto quantas notificações trazem o nº de série (risco 2) — `form_submissions` está vazia, só dá pelas notificações. → Sessão de 24/09/2026 · plano §7
+  - As mesmas notificações servem ao eval da leitura (`scripts/ocr-eval/`); o Klaus vai mandar a pasta. → Sessão de 22–23/10/2026 (OCR)
 - **Confirmar com uma notificação real a dica de "onde encontrar" os números do medidor** no formulário (texto genérico hoje). A Fase 4 chega ao cliente com a hospedagem do frontend. → Sessão de 24/09/2026
 - **Ligar `RADAR_TESE_ATIVA`** — só depois da Fase 0.5 assinada. → Sessão de 24/09/2026 (Fase 5)
   - *Antes de ligar:* as instruções de exibição do bloco do radar (`pipeline/verificacao.py`) mandam o modelo "requerer que o órgão junte o certificado", mas desde o template da peça o modelo não escreve pedido (o prompt proíbe e o `peca.py` corta) e o pedido do código não tem item de exibição. Ou o pedido ganha esse item quando o bloco for de exibição, ou a instrução passa a "sustentar nos fundamentos", como no `velocidade.py`. → Sessão de 02/10/2026 (template da peça)
@@ -59,11 +60,23 @@ Plano: `PLANO-verificacao-radar-inmetro.md`. Fases 0, 1, 3 entregues; Fase 2 só
   - Confirmar o dispositivo do CONTRAN antes de acrescentá-lo a `REGRAS_RADAR` (risco 3). → plano §7
   - *Decisão do Klaus:* com vigência comprovada, o DeepSeek ainda pede o certificado por conta própria ao ver `medidor_numero_serie` no formulário. Omitir os campos `medidor_*` do contexto nesse caso? → Sessão de 24/09/2026 (Fase 5)
 - **Fase 6 — observabilidade** — alerta de `record_count`, frescor como métrica (fonte congelada), view `radar_revisao_pendente`, métricas mensais. → Sessão de 21/09/2026 · plano §6
-- **Fase 7 — OCR da notificação** — só abrir issue; fora desta branch. → plano §6
-  - Reavaliar o modelo do DeepSeek aqui: o `deepseek-flash` foi escolhido "até o OCR" (decisão do Klaus). Ele aceita imagem, o `deepseek-v4-pro` não. → Sessão de 25/09/2026 (troca de modelo)
 - **#21 De onde a ingestão *recorrente* busca o arquivo** — RBMLQ recusa IP de nuvem; testar `curl` a partir do VPS. → Sessão de 06/09/2026 (fim da noite) · Sessão de 20/09/2026
 - **#19 Retenção dos snapshots + `pg_cron` + poda** — *decisão do Klaus*; nunca podar snapshot citado em `radar_consultas_log`. → Sessão de 03/09/2026 (noite) · Sessão de 21/09/2026
 - **`docs/verificacao-radar.md`** — ingestão manual, significado de cada status, texto dos avisos legais. → plano §8
+
+## Leitura da notificação (OCR)
+
+Spec e plano de 2026-10-23; branch `feat/ocr-notificacao`. Nada vai ao ar antes dos três primeiros itens.
+
+- **Texto de privacidade** — a política (`src/pages/Privacy.tsx`) não menciona a DeepSeek nem a transferência internacional (nem para a peça); a foto traz nome e endereço e vai antes do pagamento. O aviso da `/notificacao` é provisório. *Texto do Klaus.* → Sessão de 22–23/10/2026 (OCR)
+- **Preço oficial da visão do `deepseek-flash`** — só há números de terceiros. → Sessão de 22–23/10/2026 (OCR)
+- **Eval com as notificações reais** (`scripts/ocr-eval/README.md`): zero campos inventados; campo abaixo de 80% de acerto sai de `respostasDaLeitura`/`camposDaLeitura`; resultado em `docs/ocr-eval-resultados.md`, sem dados pessoais. → Sessão de 22–23/10/2026 (OCR)
+- **Publicar** — `npx supabase secrets set DEEPSEEK_API_KEY=…`, `npx supabase functions deploy ler-notificacao`, `VITE_LER_NOTIFICACAO_URL` no `.env` e no `.env.production`; o site só vai com a página nova depois disso. → Sessão de 22–23/10/2026 (OCR)
+- **Teste ponta a ponta no celular** com uma notificação real: foto → questionário → Stripe da sandbox → formulário → PDF. Cobre o que o navegador local não alcançou: o clique em pagar (cópia para `notificacao_<case_id>`) e o envio (apagar a leitura). → Sessão de 22–23/10/2026 (OCR)
+- **Revisar o texto das instruções da `/notificacao`** (provisório). *Klaus.* → Sessão de 22–23/10/2026 (OCR)
+- *Menor:* o log da Edge registra tokens só nas leituras com 200; um 422 também gasta tokens. → Sessão de 22–23/10/2026 (OCR)
+- *Menor:* quem largou um questionário à mão e volta com foto vê as próprias respostas antigas, não as lidas (a leitura só troca campo vazio ou que ainda guarda a leitura anterior — spec §6.4). → Sessão de 22–23/10/2026 (OCR)
+- *Menor:* o `npm install` desta sessão, feito no WSL, deixou binários linux no `node_modules` (esbuild só `linux-x64`); quem rodar o Vite pelo Windows precisa de `npm install` lá. → Sessão de 22–23/10/2026 (OCR)
 
 ## A peça (pipeline)
 
@@ -87,8 +100,8 @@ Decisões jurídicas do Klaus primeiro; o pipeline só chega ao cliente depois d
 - **Velocidade considerada igual à aferida é aceita** (200/200 no `CASO_363f15e6…`): num auto real a tolerância a deixa sempre menor, e a cópia da aferida faz a conta sobre ela (o erro de 29/09). Barrar a igualdade ou só avisar? *Decisão do Klaus.* → Sessão de 13–15/10/2026
 - **`expedidaEm` é texto livre** — virar campo de data é decisão de produto. → Sessão de 26/08/2026 (noite)
 - **Contador anônimo de funil do questionário** (começou, terminou, foi ao pagamento; sem dado pessoal), para medir o efeito do questionário na conversão. Falta escolher onde gravar os eventos (serviço de analytics ou tabela de eventos). Decisão do Klaus: fora do projeto 1 do questionário. → Sessão de 07/10/2026 (questionário de triagem)
-- **Projeto 2 do questionário: consulta ao radar antes do pagamento** — depende das pendências da tese do radar (`RADAR_TESE_ATIVA`, avisos legais, `docs/verificacao-radar.md`, ingestão recorrente) e de proteger a consulta aberta a quem ainda não pagou (desde 12/10 a chave anônima não lê o radar: a consulta passaria por uma Edge Function); `sem_registro` não é "radar irregular". → Sessão de 07/10/2026 (questionário de triagem)
-- **Texto do `ComoFunciona` na home contradiz o fluxo novo**: ainda diz "01 Pagamento… a única parte que depende de você é o formulário". Precisa de texto novo do Klaus. → Sessão de 08/10/2026 (revisão final)
+- **Projeto 2 do questionário: consulta ao radar antes do pagamento** — vem depois do OCR, que já traz os números do medidor lidos da foto (22–23/10/2026); depende das pendências da tese do radar (`RADAR_TESE_ATIVA`, avisos legais, `docs/verificacao-radar.md`, ingestão recorrente) e de proteger a consulta aberta a quem ainda não pagou (desde 12/10 a chave anônima não lê o radar: a consulta passaria por uma Edge Function); `sem_registro` não é "radar irregular". → Sessão de 07/10/2026 (questionário de triagem)
+- **Texto do `ComoFunciona` na home contradiz o fluxo novo**: ainda diz "01 Pagamento… a única parte que depende de você é o formulário" — e agora o fluxo começa pela foto da notificação. Precisa de texto novo do Klaus. → Sessão de 08/10/2026 (revisão final)
 - **O resumo do questionário não mostra a advertência** que a peça pede (considerada abaixo da permitida no inciso I; infração leve ou média fora do art. 218). É o texto da spec; sugestão: diagnosticar a advertência pela natureza da infração. → Sessão de 08/10/2026 (revisão final) A gravidade já é conhecida antes do pagamento quando o cliente escolhe da lista (`src/data/enquadramentos.json`). → Sessão de 15–17/10/2026
 - **Achados menores da revisão final do questionário:**
   - acessibilidade: grupos de opções e a data do passo 2 sem nome acessível, erro não ligado ao campo (`aria-describedby`), um título repetido e um anúncio duplo para leitor de tela;
