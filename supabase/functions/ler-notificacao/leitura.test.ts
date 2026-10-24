@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { CAMPOS_DA_LEITURA, normalizarLeitura } from './leitura.ts'
+import { CAMPOS_DA_LEITURA, interpretarResposta, lerNotificacao, montarPedido, normalizarLeitura, PROMPT_SISTEMA } from './leitura.ts'
 
 // Relógio fixo: a faixa da data-limite e o "não no futuro" dependem de hoje.
 const AGORA = new Date('2026-10-23T15:00:00Z')
@@ -116,4 +116,96 @@ test('texto: limpeza e teto', () => {
   assert.equal(normalizarLeitura({ auto_infracao: 'A'.repeat(31) }, AGORA).auto_infracao, null)
   assert.equal(normalizarLeitura({ descricao_infracao: 'd'.repeat(301) }, AGORA).descricao_infracao, null)
   assert.equal(normalizarLeitura({ renainf: 123456789 }, AGORA).renainf, '123456789')
+})
+
+// --- prompt, chamada ao DeepSeek e mapa de erros ---
+
+const resposta = (content: string, extra = {}) => ({
+  choices: [{ message: { content }, finish_reason: 'stop' }],
+  usage: { prompt_tokens: 800, completion_tokens: 190 },
+  ...extra,
+})
+
+test('pedido: modelo, sem raciocínio, JSON e as imagens como data URI', () => {
+  // deno-lint-ignore no-explicit-any
+  const p = montarPedido(['AAA', 'BBB']) as any
+  assert.equal(p.model, 'deepseek-flash')
+  assert.deepEqual(p.thinking, { type: 'disabled' })
+  assert.deepEqual(p.response_format, { type: 'json_object' })
+  assert.equal(p.temperature, 0)
+  assert.equal(p.messages[0].role, 'system')
+  assert.equal(p.messages[0].content, PROMPT_SISTEMA)
+  // deno-lint-ignore no-explicit-any
+  assert.deepEqual(p.messages[1].content.slice(1).map((c: any) => c.image_url.url),
+    ['data:image/jpeg;base64,AAA', 'data:image/jpeg;base64,BBB'])
+})
+
+test('o prompt pede as chaves do contrato e as duas de controle', () => {
+  for (const c of [...CAMPOS_DA_LEITURA, 'e_notificacao', 'notificacoes_diferentes']) {
+    assert.match(PROMPT_SISTEMA, new RegExp(`\\b${c}\\b`), c)
+  }
+  assert.match(PROMPT_SISTEMA, /null/)
+})
+
+test('resposta boa vira leitura normalizada e uso', () => {
+  const r = interpretarResposta(resposta('{"e_notificacao":true,"notificacoes_diferentes":false,"placa":"abc-1234","velocidade_aferida":97}'), AGORA)
+  assert.equal(r.ok, true)
+  if (r.ok) {
+    assert.equal(r.leitura.placa, 'ABC1234')
+    assert.equal(r.leitura.velocidade_aferida, '97')
+    assert.deepEqual(r.uso, { entrada: 800, saida: 190 })
+    assert.equal('e_notificacao' in r.leitura, false)
+  }
+})
+
+test('sem usage, uso zero', () => {
+  const r = interpretarResposta({ choices: [{ message: { content: '{"e_notificacao":true}' }, finish_reason: 'stop' }] }, AGORA)
+  assert.equal(r.ok && r.uso.entrada === 0 && r.uso.saida === 0, true)
+})
+
+test('JSON em cerca de markdown é aceito', () => {
+  const r = interpretarResposta(resposta('```json\n{"e_notificacao":true,"placa":"ABC1234"}\n```'), AGORA)
+  assert.equal(r.ok && r.leitura.placa, 'ABC1234')
+})
+
+test('não é notificação, autos diferentes', () => {
+  assert.deepEqual(interpretarResposta(resposta('{"e_notificacao":false}')), { ok: false, status: 422, erro: 'nao_e_notificacao' })
+  assert.deepEqual(interpretarResposta(resposta('{"e_notificacao":true,"notificacoes_diferentes":true}')),
+    { ok: false, status: 422, erro: 'notificacoes_diferentes' })
+})
+
+test('falhas do modelo são 502', () => {
+  for (const corpo of [null, { error: { message: 'overloaded' } }, { choices: [] }, resposta('não é json'), resposta('[1,2]'),
+                       resposta('null'), { choices: [{ message: { content: '{"e_notificacao":true' }, finish_reason: 'length' }] }]) {
+    assert.deepEqual(interpretarResposta(corpo), { ok: false, status: 502, erro: 'modelo' }, JSON.stringify(corpo)?.slice(0, 60))
+  }
+})
+
+test('lerNotificacao: tempo esgotado é 504, rede e não-2xx são 502', async () => {
+  // No Node, o timer do AbortSignal.timeout não segura o processo: o setTimeout segura.
+  const lento: typeof fetch = (_u, init) =>
+    new Promise((_, rej) => {
+      const vivo = setTimeout(() => {}, 5_000)
+      init!.signal!.addEventListener('abort', () => { clearTimeout(vivo); rej(init!.signal!.reason) })
+    })
+  assert.deepEqual(await lerNotificacao(['A'], { fetch: lento, apiKey: 'k', prazoMs: 20 }), { ok: false, status: 504, erro: 'tempo' })
+  const quebrado: typeof fetch = async () => { throw new TypeError('network') }
+  assert.deepEqual(await lerNotificacao(['A'], { fetch: quebrado, apiKey: 'k' }), { ok: false, status: 502, erro: 'modelo' })
+  const recusa: typeof fetch = async () => new Response('{}', { status: 401 })
+  assert.deepEqual(await lerNotificacao(['A'], { fetch: recusa, apiKey: 'k' }), { ok: false, status: 502, erro: 'modelo' })
+  const html: typeof fetch = async () => new Response('<html>', { status: 200 })
+  assert.deepEqual(await lerNotificacao(['A'], { fetch: html, apiKey: 'k' }), { ok: false, status: 502, erro: 'modelo' })
+})
+
+test('lerNotificacao manda a chave no Authorization, para a URL da DeepSeek', async () => {
+  let auth = ''
+  let url = ''
+  const ok: typeof fetch = async (u, init) => {
+    url = String(u)
+    auth = new Headers(init!.headers).get('Authorization') ?? ''
+    return Response.json(resposta('{"e_notificacao":true}'))
+  }
+  assert.equal((await lerNotificacao(['A'], { fetch: ok, apiKey: 'segredo' })).ok, true)
+  assert.equal(auth, 'Bearer segredo')
+  assert.equal(url, 'https://api.deepseek.com/chat/completions')
 })
