@@ -18,7 +18,17 @@ import {
 import AjudaSemVersao from '../components/questionario/AjudaSemVersao';
 import { consideradaMaiorQueAferida } from '../lib/velocidade';
 import CampoEnquadramento from '../components/CampoEnquadramento';
+import EtiquetaLida from '../components/EtiquetaLida';
 import PageShell from '../components/PageShell';
+import {
+  IDENTIFICADORES,
+  apagarLeitura,
+  camposDaLeitura,
+  chaveDaNotificacao,
+  lerLeituraGuardada,
+  veioDaLeitura,
+  type CamposDaLeitura
+} from '../lib/notificacao';
 
 /** O envio dispara a Edge Function, que por sua vez chama o pipeline. É mais
  *  lento que o checkout — 20s antes de desistir, não 15. */
@@ -303,6 +313,14 @@ const Form = () => {
 
   // ViaCEP lookup controls (no UI required; used to avoid repeated lookups / races)
   const lastCepLookupRef = useRef<string | null>(null);
+
+  // O que a leitura da notificação preencheu: a etiqueta "confira" some quando o
+  // cliente muda o valor (spec 2026-10-23, §6.3).
+  const daLeituraRef = useRef<CamposDaLeitura | null>(null);
+  const lida = (campo: keyof CamposDaLeitura) =>
+    veioDaLeitura(formData[campo], daLeituraRef.current?.[campo])
+      ? <EtiquetaLida identificador={IDENTIFICADORES.includes(campo)} />
+      : null;
   const abortRef = useRef<AbortController | null>(null);
   const debounceRef = useRef<number | null>(null);
 
@@ -389,11 +407,16 @@ const Form = () => {
     const rascunho = caseId ? lerRascunho(caseId) : null;
     if (rascunho && temConteudo(rascunho)) setTemRascunho(true);
 
-    // As respostas do questionário (spec 2026-10-07, §6.1) entram primeiro; o
-    // rascunho, mais recente, prevalece — mas só campo preenchido.
-    const respostas = caseId ? lerRespostas(armazenamentoDoNavegador(), chaveDoCaso(caseId)) : null;
+    // A leitura da notificação é a camada mais baixa (spec 2026-10-23, §6.3); as
+    // respostas do questionário (spec 2026-10-07, §6.1) vêm por cima; o rascunho,
+    // mais recente, prevalece — mas só campo preenchido.
+    const arm = armazenamentoDoNavegador();
+    const guardada = caseId ? lerLeituraGuardada(arm, chaveDaNotificacao(caseId)) : null;
+    daLeituraRef.current = guardada ? camposDaLeitura(guardada.leitura) : null;
+    const respostas = caseId ? lerRespostas(arm, chaveDoCaso(caseId)) : null;
     setFormData(prev => {
-      const comQuestionario = respostas ? { ...prev, ...paraCamposDoFormulario(respostas) } : prev;
+      const comLeitura = daLeituraRef.current ? { ...prev, ...daLeituraRef.current } : prev;
+      const comQuestionario = respostas ? { ...comLeitura, ...paraCamposDoFormulario(respostas) } : comLeitura;
       return {
         ...mesclarComRascunho(comQuestionario, rascunho, [['amparoLegal', 'codigoEnquadramento']]),
         form_token: token!,
@@ -812,6 +835,7 @@ const Form = () => {
 
       apagarRascunho(caseId);
       apagarRespostas(armazenamentoDoNavegador(), caseId);
+      apagarLeitura(armazenamentoDoNavegador(), caseId);
       setTemRascunho(false);
 
       const comprovante = { caseId, email: normalizedData.email };
@@ -1347,6 +1371,7 @@ const Form = () => {
                   aria-invalid={Boolean(errors.nomeCompleto)}
                   aria-describedby={errors.nomeCompleto ? 'err-nomeCompleto' : undefined}
                 />
+                {lida('nomeCompleto')}
                 {errors.nomeCompleto && (
                   <p className="form-error" id="err-nomeCompleto">{errors.nomeCompleto}</p>
                 )}
@@ -1490,6 +1515,7 @@ const Form = () => {
                   aria-invalid={Boolean(errors.cep)}
                   aria-describedby={errors.cep ? 'err-cep' : undefined}
                 />
+                {lida('cep')}
                 {errors.cep && <p className="form-error" id="err-cep">{errors.cep}</p>}
               </div>
 
@@ -1574,6 +1600,7 @@ const Form = () => {
                   aria-invalid={Boolean(errors.endereco)}
                   aria-describedby={errors.endereco ? 'err-endereco' : undefined}
                 />
+                {lida('endereco')}
                 {errors.endereco && (
                   <p className="form-error" id="err-endereco">{errors.endereco}</p>
                 )}
@@ -1609,6 +1636,7 @@ const Form = () => {
                   aria-invalid={Boolean(errors.placa)}
                   aria-describedby={errors.placa ? 'err-placa' : 'hint-placa'}
                 />
+                {lida('placa')}
                 {errors.placa ? (
                   <p className="form-error" id="err-placa">{errors.placa}</p>
                 ) : (
@@ -1634,6 +1662,7 @@ const Form = () => {
                      na tela. O leitor de tela chega nela pelo mesmo id. */
                   aria-describedby="hint-identificadores"
                 />
+                {lida('renainf')}
               </div>
 
               <div className="form-field--wide">
@@ -1649,6 +1678,7 @@ const Form = () => {
                   className="form-input"
                   maxLength={120}
                 />
+                {lida('marcaModeloEspecie')}
               </div>
             </div>
           </fieldset>
@@ -1679,6 +1709,7 @@ const Form = () => {
                   aria-invalid={Boolean(errors.orgaoAutuador)}
                   aria-describedby={errors.orgaoAutuador ? 'err-orgaoAutuador' : undefined}
                 />
+                {lida('orgaoAutuador')}
                 {errors.orgaoAutuador && (
                   <p className="form-error" id="err-orgaoAutuador">{errors.orgaoAutuador}</p>
                 )}
@@ -1699,6 +1730,7 @@ const Form = () => {
                   aria-invalid={Boolean(errors.autoInfracao)}
                   aria-describedby="hint-identificadores"
                 />
+                {lida('autoInfracao')}
               </div>
 
               <div>
@@ -1741,6 +1773,7 @@ const Form = () => {
                   aria-invalid={Boolean(errors.dataHora)}
                   aria-describedby={errors.dataHora ? 'err-dataHora' : 'eco-dataHora'}
                 />
+                {lida('dataHora')}
                 {errors.dataHora ? (
                   <p className="form-error" id="err-dataHora">{errors.dataHora}</p>
                 ) : (
@@ -1763,6 +1796,7 @@ const Form = () => {
                   className="form-input"
                   maxLength={60}
                 />
+                {lida('expedidaEm')}
               </div>
 
               <div className="form-field--wide">
@@ -1781,6 +1815,7 @@ const Form = () => {
                   aria-invalid={Boolean(errors.localSentido)}
                   aria-describedby={errors.localSentido ? 'err-localSentido' : undefined}
                 />
+                {lida('localSentido')}
                 {errors.localSentido && (
                   <p className="form-error" id="err-localSentido">{errors.localSentido}</p>
                 )}
@@ -1800,6 +1835,7 @@ const Form = () => {
                   maxLength={300}
                   aria-describedby="hint-descricao"
                 />
+                {lida('descricaoInfracao')}
                 <p className="form-hint" id="hint-descricao">
                   Copie como está escrito no papel.
                 </p>
@@ -1833,6 +1869,7 @@ const Form = () => {
                       autoCapitalize="characters"
                       spellCheck={false}
                     />
+                    {lida('medidor_numero_serie')}
                   </div>
                   <div>
                     <label className="form-label" htmlFor="medidor_numero_inmetro">
@@ -1848,6 +1885,7 @@ const Form = () => {
                       inputMode="numeric"
                       maxLength={12}
                     />
+                    {lida('medidor_numero_inmetro')}
                   </div>
                   <div>
                     <label className="form-label" htmlFor="medidor_numero_certificado">
@@ -1863,6 +1901,7 @@ const Form = () => {
                       inputMode="numeric"
                       maxLength={12}
                     />
+                    {lida('medidor_numero_certificado')}
                   </div>
                 </div>
                 <p className="form-hint" id="hint-medidor">
