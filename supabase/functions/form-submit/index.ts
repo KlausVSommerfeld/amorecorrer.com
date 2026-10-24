@@ -14,60 +14,19 @@ import {
 } from "./verificacao.ts";
 import { clienteConduzia, codigoEnquadramento, dataLimiteProtocolo } from "./campos.ts";
 import { entregar, statusDoFormulario, type DepsEntrega } from "../_shared/entrega.ts";
+import {
+  PREFLIGHT_HEADERS,
+  bad,
+  buildCorsHeaders,
+  createRateLimiter,
+  getAllowedOrigins,
+  json,
+  originAllowed,
+} from "../_shared/http.ts";
 
 const MAX_BODY_BYTES = 64 * 1024; // 64KB
-const RATE_LIMIT_WINDOW_MS = 60_000; // 1 minute
-const RATE_LIMIT_MAX = 30; // requests per IP per window
-const rateLimits = new Map();
-
-// CORS headers - permitir todos os domínios
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization, apikey, X-Client-Info',
-};
-
-function json(data: unknown, status = 200, headers = {}) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: {
-      ...corsHeaders,
-      "Content-Type": "application/json",
-      ...headers
-    }
-  });
-}
-
-function bad(msg: string, status = 400, headers = {}) {
-  return json({
-    ok: false,
-    error: msg
-  }, status, {
-    ...corsHeaders,
-    ...headers
-  });
-}
-
-function getAllowedOrigins() {
-  const env = Deno.env.get("ORIGIN_WHITELIST") ?? "";
-  return env.split(",").map((s) => s.trim()).filter(Boolean);
-}
-
-function originAllowed(origin: string | null) {
-  const allowed = getAllowedOrigins();
-  if (allowed.length === 0) return false;
-  return origin !== null && allowed.includes(origin);
-}
-
-function buildCorsHeaders(origin: string | null) {
-  const allowed = getAllowedOrigins();
-  const allowOrigin = origin && allowed.includes(origin) ? origin : "null";
-  return {
-    "Access-Control-Allow-Origin": allowOrigin,
-    "Access-Control-Allow-Methods": "POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization, apikey, X-Client-Info"
-  };
-}
+// 30 pedidos por IP por minuto.
+const passaNoLimite = createRateLimiter(60_000, 30);
 
 function normalizePayload(p: Record<string, unknown>) {
   const norm = { ...p };
@@ -95,19 +54,6 @@ function normalizePayload(p: Record<string, unknown>) {
   }
   // `stripe_session_id`, se vier, é ignorado: a sessão é a do caso (spec 2026-10-09).
   return norm;
-}
-
-function enforceRateLimit(ip: string | null) {
-  if (!ip) return;
-  const now = Date.now();
-  const entry = rateLimits.get(ip);
-  if (!entry || now - entry.windowStart > RATE_LIMIT_WINDOW_MS) {
-    rateLimits.set(ip, { count: 1, windowStart: now });
-    return;
-  }
-  entry.count += 1;
-  if (entry.count > RATE_LIMIT_MAX) throw new Error("Too many requests");
-  rateLimits.set(ip, entry);
 }
 
 async function sha256Hex(input: string) {
@@ -144,12 +90,13 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, {
       status: 204,
-      headers: corsHeaders
+      headers: PREFLIGHT_HEADERS
     });
   }
 
   const origin = req.headers.get("origin");
-  const corsHeadersForOrigin = buildCorsHeaders(origin);
+  const allowedOrigins = getAllowedOrigins(Deno.env.get("ORIGIN_WHITELIST") ?? "");
+  const corsHeadersForOrigin = buildCorsHeaders(origin, allowedOrigins);
 
   if (
     req.method !== "POST" ||
@@ -158,7 +105,7 @@ Deno.serve(async (req) => {
     return bad("Method/Content-Type not allowed", 405, corsHeadersForOrigin);
   }
 
-  if (!originAllowed(origin)) {
+  if (!originAllowed(origin, allowedOrigins)) {
     return bad("Origin not allowed", 403, corsHeadersForOrigin);
   }
 
@@ -189,9 +136,7 @@ Deno.serve(async (req) => {
   */
 
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? null;
-  try {
-    enforceRateLimit(ip);
-  } catch {
+  if (!passaNoLimite(ip)) {
     return bad("Rate limit exceeded", 429, corsHeadersForOrigin);
   }
 
@@ -482,9 +427,6 @@ Deno.serve(async (req) => {
     );
   } catch (_e) {
     console.error("Handler error:", _e);
-    if (_e instanceof Error && _e.message === "Too many requests") {
-      return bad("Rate limit exceeded", 429, corsHeadersForOrigin);
-    }
     return bad("Internal server error", 500, corsHeadersForOrigin);
   }
 });
