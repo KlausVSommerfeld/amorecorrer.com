@@ -176,7 +176,7 @@ const Home = () => {
                 </div>
 
                 <div ref={heroCtaRef} className="flex w-full flex-col items-start gap-3">
-                  <Link to="/questionario" className="btn btn--solid px-8 py-4 text-lg">
+                  <Link to="/notificacao" className="btn btn--solid px-8 py-4 text-lg">
                     Gerar meu recurso
                   </Link>
                   <AvisoDeCompra expirado={isPromoExpired} comLista />
@@ -207,7 +207,7 @@ const Home = () => {
               <CampoPreco expirado={isPromoExpired} />
             </div>
 
-            <Link to="/questionario" className="btn btn--inverse px-8 py-4 text-lg">
+            <Link to="/notificacao" className="btn btn--inverse px-8 py-4 text-lg">
               Gerar meu recurso
             </Link>
 
@@ -232,7 +232,7 @@ const Home = () => {
               </span>
               <span className="price text-xl">{precoVigente(isPromoExpired)}</span>
             </div>
-            <Link to="/questionario" className="btn btn--solid whitespace-nowrap">
+            <Link to="/notificacao" className="btn btn--solid whitespace-nowrap">
               Gerar meu recurso
             </Link>
           </div>

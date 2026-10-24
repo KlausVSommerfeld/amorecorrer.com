@@ -4,20 +4,7 @@
  * arquivo à parte, baixado só quando o campo aparece; sem ela, texto livre.
  */
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { buscarEnquadramentos, type Enquadramento } from '../lib/enquadramentos';
-
-let lista: Promise<Enquadramento[]> | null = null;
-
-/** Uma vez por página; falha não fica guardada (o próximo campo tenta de novo). */
-function carregarLista(): Promise<Enquadramento[]> {
-  lista ??= import('../data/enquadramentos.json')
-    .then((m) => m.default as Enquadramento[])
-    .catch((e) => {
-      lista = null;
-      throw e;
-    });
-  return lista;
-}
+import { buscarEnquadramentos, carregarLista, type Enquadramento } from '../lib/enquadramentos';
 
 type Modo = 'busca' | 'escolhido' | 'livre';
 

@@ -57,6 +57,7 @@ function bruto(v: unknown): string | null {
 }
 
 // Controles, menos tabulação e quebras de linha, que viram espaço logo depois.
+// eslint-disable-next-line no-control-regex -- casar caracteres de controle é o objetivo
 const CONTROLE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
 
 function texto(v: unknown, teto: number): string | null {

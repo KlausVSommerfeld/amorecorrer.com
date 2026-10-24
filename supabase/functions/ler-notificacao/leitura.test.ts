@@ -127,16 +127,18 @@ const resposta = (content: string, extra = {}) => ({
 })
 
 test('pedido: modelo, sem raciocínio, JSON e as imagens como data URI', () => {
-  // deno-lint-ignore no-explicit-any
-  const p = montarPedido(['AAA', 'BBB']) as any
+  type Pedido = {
+    model: string; temperature: number; thinking: unknown; response_format: unknown
+    messages: [{ role: string; content: string }, { role: string; content: { image_url?: { url: string } }[] }]
+  }
+  const p = montarPedido(['AAA', 'BBB']) as Pedido
   assert.equal(p.model, 'deepseek-flash')
   assert.deepEqual(p.thinking, { type: 'disabled' })
   assert.deepEqual(p.response_format, { type: 'json_object' })
   assert.equal(p.temperature, 0)
   assert.equal(p.messages[0].role, 'system')
   assert.equal(p.messages[0].content, PROMPT_SISTEMA)
-  // deno-lint-ignore no-explicit-any
-  assert.deepEqual(p.messages[1].content.slice(1).map((c: any) => c.image_url.url),
+  assert.deepEqual(p.messages[1].content.slice(1).map((c) => c.image_url?.url),
     ['data:image/jpeg;base64,AAA', 'data:image/jpeg;base64,BBB'])
 })
 

@@ -42,6 +42,19 @@ const SO_CODIGO = /^[\d\s.-]+$/
 
 export const LIMITE_DE_RESULTADOS = 30
 
+let lista: Promise<Enquadramento[]> | null = null
+
+/** A lista, num arquivo à parte baixado só quando preciso; uma vez por página, e falha não fica guardada. */
+export function carregarLista(): Promise<Enquadramento[]> {
+  lista ??= import('../data/enquadramentos.json')
+    .then((m) => m.default as Enquadramento[])
+    .catch((e) => {
+      lista = null
+      throw e
+    })
+  return lista
+}
+
 /** "art. 218, I" é do inciso I; "art. 218, II" não. */
 function doInciso(dispositivo: string, artigo: string, inciso: string): boolean {
   const prefixo = `art. ${artigo}, ${inciso}`
