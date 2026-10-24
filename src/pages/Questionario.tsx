@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import CampoEnquadramento from '../components/CampoEnquadramento';
+import EtiquetaLida from '../components/EtiquetaLida';
 import PageShell from '../components/PageShell';
 import AjudaSemVersao from '../components/questionario/AjudaSemVersao';
 import PrazoVencido from '../components/questionario/PrazoVencido';
@@ -9,6 +11,8 @@ import {
   CHAVE_ATUAL, RESPOSTAS_VAZIAS, armazenamentoDoNavegador, diasAteDataLimite, erroDoPasso,
   gravarRespostas, lerRespostas, telaInicial, type RespostasQuestionario, type Tela,
 } from '../lib/questionario';
+import { CHAVE_NOTIFICACAO_ATUAL, lerLeituraGuardada, veioDaLeitura, type RespostasDaLeitura } from '../lib/notificacao';
+import type { EstadoDaLeitura } from './Notificacao';
 const TITULOS: Record<1 | 2 | 3 | 4 | 5, string> = {
   1: 'Em que estágio está o seu caso?',
   2: 'Qual é a data-limite que consta da sua notificação?',
@@ -34,13 +38,26 @@ const Opcao = ({ nome, valor, atual, rotulo, descricao, invalido, aoEscolher, ex
 
 const Questionario = () => {
   const arm = useRef(armazenamentoDoNavegador()).current;
-  const [r, setR] = useState<RespostasQuestionario>(() => lerRespostas(arm, CHAVE_ATUAL) ?? RESPOSTAS_VAZIAS);
-  // Quem volta (do Stripe, do /cancel, de outra aba) continua de onde parou (spec §6.1).
-  const [tela, setTela] = useState<Tela>(() => telaInicial(r, new Date()));
+  const location = useLocation();
+  const navigate = useNavigate();
+  // Vindo da leitura da notificação (spec 2026-10-23, §6.2). O state da navegação só
+  // vale com o armazenamento vazio: é a via de quem tem o storage bloqueado.
+  const daLeitura = useRef((location.state as EstadoDaLeitura | null)?.daLeitura ? (location.state as EstadoDaLeitura) : null).current;
+  const guardada = useRef(lerLeituraGuardada(arm, CHAVE_NOTIFICACAO_ATUAL) ?? daLeitura?.guardada ?? null).current;
+  const [r, setR] = useState<RespostasQuestionario>(
+    () => lerRespostas(arm, CHAVE_ATUAL) ?? daLeitura?.respostas ?? RESPOSTAS_VAZIAS,
+  );
+  // Quem volta (do Stripe, do /cancel, de outra aba) continua de onde parou (spec §6.1);
+  // quem chega da leitura confere desde o primeiro passo.
+  const [tela, setTela] = useState<Tela>(() => (daLeitura ? 1 : telaInicial(r, new Date())));
   const [erro, setErro] = useState<string | null>(null);
   const tituloRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => { gravarRespostas(arm, CHAVE_ATUAL, r); }, [arm, r]);
+  // Consumido o state, ele sai do histórico: um F5 no passo 4 não volta ao passo 1.
+  useEffect(() => {
+    if (daLeitura) navigate(location.pathname, { replace: true, state: null });
+  }, [daLeitura, navigate, location.pathname]);
   useEffect(() => { window.scrollTo(0, 0); tituloRef.current?.focus(); }, [tela]);
 
   const mudar = (campo: keyof RespostasQuestionario, valor: string) => {
@@ -65,6 +82,8 @@ const Questionario = () => {
   const voltar = () => { setErro(null); if (typeof tela === 'number' && tela > 1) setTela((tela - 1) as Tela); };
 
   const invalido = Boolean(erro);
+  const lida = (campo: keyof RespostasDaLeitura) =>
+    veioDaLeitura(r[campo], guardada?.respostas[campo]) ? <EtiquetaLida /> : null;
   const titulo =
     tela === 'resumo' ? 'O que a sua defesa vai pedir' : tela === 'vencido' ? 'Prazo' : TITULOS[tela];
 
@@ -96,7 +115,7 @@ const Questionario = () => {
                       atual={r.estagio} rotulo={e.nome} descricao={e.descricao} invalido={invalido}
                       aoEscolher={(v) => mudar('estagio', v)} />
                   ))}
-                  <p className="form-hint">Está escrito no alto do papel que você recebeu.</p>
+                  <p className="form-hint">Está escrito no alto do papel que você recebeu.{lida('estagio')}</p>
                 </div>
               )}
 
@@ -109,6 +128,7 @@ const Questionario = () => {
                     {r.estagio === DEFESA_PREVIA
                       ? 'Na notificação de autuação, é a data-limite para apresentar defesa prévia ou indicar o condutor.'
                       : 'Na notificação de penalidade, é a data-limite para recorrer — a mesma do vencimento da multa.'}
+                    {lida('data_limite')}
                   </p>
                 </div>
               )}
@@ -140,10 +160,12 @@ const Questionario = () => {
                       invalido={invalido} aoEscolher={(v) => mudar('multa_de_radar', v)} />
                     <Opcao nome="multa_de_radar" valor="nao" atual={r.multa_de_radar} rotulo="Não"
                       invalido={invalido} aoEscolher={(v) => mudar('multa_de_radar', v)} />
+                    {lida('multa_de_radar')}
                   </div>
                   <div className="mt-5">
                     <CampoEnquadramento id="q-amparo" rotulo="Enquadramento (amparo legal)"
                       amparo={r.amparo_legal} codigo={r.codigo_enquadramento} aoMudar={mudarEnquadramento} />
+                    {lida('amparo_legal')}
                   </div>
                   {r.multa_de_radar === 'sim' && (
                     <div className="mt-4 grid grid-cols-1 gap-x-3 gap-y-4 sm:grid-cols-3">
@@ -153,7 +175,7 @@ const Questionario = () => {
                         ['velocidade_considerada', 'Vel. considerada'],
                       ] as const).map(([campo, rotulo]) => (
                         <div key={campo}>
-                          <label className="form-label" htmlFor={`q-${campo}`}>{rotulo}</label>
+                          <label className="form-label" htmlFor={`q-${campo}`}>{rotulo}{lida(campo)}</label>
                           <input id={`q-${campo}`} inputMode="numeric" className="form-input" placeholder="km/h"
                             value={r[campo]} onChange={(e) => mudar(campo, digitos(e.target.value))} />
                         </div>
@@ -192,6 +214,11 @@ const Questionario = () => {
                 <button type="submit" className="btn btn--solid">Continuar</button>
                 {tela > 1 && <button type="button" className="btn btn--ghost" onClick={voltar}>Voltar</button>}
               </div>
+              <p className="mt-6">
+                <Link to="/notificacao" className="link-acao">
+                  {guardada ? 'Enviar outra foto da notificação' : 'Preencher a partir de uma foto da notificação'}
+                </Link>
+              </p>
             </form>
           )}
         </div>

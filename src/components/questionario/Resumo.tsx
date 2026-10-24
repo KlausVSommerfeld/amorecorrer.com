@@ -6,6 +6,7 @@ import { diagnostico } from '../../lib/diagnostico';
 import { DEFESA_PREVIA, ESTAGIOS, RECURSO_JARI } from '../../lib/estagios';
 import { PRECO_CHEIO, precoVigente } from '../../lib/preco';
 import { armazenamentoDoNavegador, diasAteDataLimite, textoDoPrazo, vincularAoCaso, type RespostasQuestionario } from '../../lib/questionario';
+import { vincularLeituraAoCaso } from '../../lib/notificacao';
 
 const GARANTIAS_COMUNS = [
   'Os pontos só vão para a sua CNH se a decisão final for contra você (art. 290).',
@@ -22,7 +23,11 @@ const GARANTIAS: Record<string, string[]> = {
 
 const Resumo = ({ r, aoRevisar, aoVencer }: { r: RespostasQuestionario; aoRevisar: () => void; aoVencer: () => void }) => {
   const expirado = usePromoExpirada();
-  const { estado, enviando, iniciar } = useCheckout((caseId) => vincularAoCaso(armazenamentoDoNavegador(), caseId, r));
+  const { estado, enviando, iniciar } = useCheckout((caseId) => {
+    const arm = armazenamentoDoNavegador();
+    vincularAoCaso(arm, caseId, r);
+    vincularLeituraAoCaso(arm, caseId);
+  });
   // O resumo pode ficar aberto até depois da meia-noite do último dia: o prazo é
   // conferido de novo no clique, e vencido não vende (spec §2; revisão final).
   const pagar = () => {

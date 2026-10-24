@@ -924,7 +924,7 @@
   /* Campo preenchido pela leitura da notificação (spec 2026-10-23, §6): o mesmo
      verde mono do nome do bloco — par já medido nos dois temas. */
   .lida {
-    @apply ml-2 inline-block font-mono text-[11px] uppercase tracking-[0.14em] text-primary;
+    @apply mt-1 block font-mono text-[11px] uppercase tracking-[0.14em] text-primary;
   }
 
   /* Ação secundária em texto: o "Trocar" do enquadramento, os links da leitura. */
