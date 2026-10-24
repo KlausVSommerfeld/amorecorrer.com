@@ -41,3 +41,6 @@ recursos testes/
 
 # segredos do deploy — criados no servidor, nunca versionados
 deploy/.env.vps
+
+# Eval da leitura da notificação: dados reais nunca entram no git (scripts/ocr-eval/README.md)
+scripts/ocr-eval/dados/
