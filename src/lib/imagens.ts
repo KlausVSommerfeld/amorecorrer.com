@@ -73,16 +73,20 @@ export async function fotoParaJpeg(arquivo: File): Promise<string> {
 
 /** As primeiras páginas do PDF, cada uma como uma foto. */
 export async function pdfParaJpegs(arquivo: File): Promise<{ imagens: string[]; paginasIgnoradas: number }> {
-  // Importado aqui para o pdf.js (e o worker) ficar fora do bundle principal.
+  // Importado aqui para o pdf.js (e o worker) ficar fora do bundle principal. Build
+  // legado: o moderno usa APIs sem polyfill que faltam em muitos celulares.
   const [pdfjs, { default: workerUrl }] = await Promise.all([
-    import('pdfjs-dist'),
-    import('pdfjs-dist/build/pdf.worker.min.mjs?url'),
+    import('pdfjs-dist/legacy/build/pdf.mjs'),
+    import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'),
   ])
   pdfjs.GlobalWorkerOptions.workerSrc = workerUrl
-  let doc
+  // Quem libera o PDF é a tarefa de carregamento: o documento não tem `destroy()`.
+  const tarefa = pdfjs.getDocument({ data: new Uint8Array(await arquivo.arrayBuffer()) })
+  let doc: Awaited<typeof tarefa.promise>
   try {
-    doc = await pdfjs.getDocument({ data: new Uint8Array(await arquivo.arrayBuffer()) }).promise
+    doc = await tarefa.promise
   } catch (e) {
+    await tarefa.destroy()
     if ((e as { name?: string })?.name === 'PasswordException') {
       throw new ErroDeImagem('Este PDF tem senha. Envie o PDF sem senha ou fotos da notificação.')
     }
@@ -101,6 +105,6 @@ export async function pdfParaJpegs(arquivo: File): Promise<{ imagens: string[]; 
     }
     return { imagens, paginasIgnoradas: doc.numPages - total }
   } finally {
-    await doc.destroy()
+    await tarefa.destroy()
   }
 }

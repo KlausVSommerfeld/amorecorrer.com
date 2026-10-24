@@ -126,6 +126,22 @@ export function mesclarLeitura<T extends Record<string, unknown>>(
   return saida
 }
 
+const PARES = [['amparo_legal', 'codigo_enquadramento']] as const
+
+/**
+ * As respostas do questionário depois de uma leitura. A primeira leitura (sem
+ * anterior) substitui o que ela traz: o que estava lá é de um questionário antigo,
+ * e quem fotografou espera ver a notificação. As seguintes preservam o que o cliente
+ * editou (`mesclarLeitura`). Quem dirigia e o relato nunca vêm da leitura.
+ */
+export function aplicarLeitura(
+  atuais: RespostasQuestionario,
+  anterior: RespostasDaLeitura | null,
+  novas: RespostasDaLeitura,
+): RespostasQuestionario {
+  return mesclarLeitura(atuais, anterior ?? atuais, novas, PARES)
+}
+
 export const veioDaLeitura = (valor: string, daLeitura: string | undefined): boolean =>
   valor !== '' && valor === daLeitura
 
@@ -176,9 +192,32 @@ export function gravarLeituraGuardada(arm: Armazenamento | null, chave: string, 
   }
 }
 
-export function vincularLeituraAoCaso(arm: Armazenamento | null, caseId: string): boolean {
+/**
+ * A leitura é da multa que está sendo paga? Basta a data-limite ou o enquadramento
+ * lidos baterem com as respostas (o cliente pode ter corrigido um deles); leitura sem
+ * nenhum dos dois não tem o que contradizer.
+ */
+function leituraCombina(lidas: RespostasDaLeitura, r: RespostasQuestionario): boolean {
+  const conferidos = (['data_limite', 'amparo_legal'] as const).filter((c) => lidas[c] !== '')
+  return conferidos.length === 0 || conferidos.some((c) => lidas[c] === r[c])
+}
+
+/**
+ * Copia a leitura para a chave do caso — só se ela combina com as respostas pagas:
+ * a leitura de uma multa largada não pode preencher o formulário de outra.
+ */
+export function vincularLeituraAoCaso(arm: Armazenamento | null, caseId: string, respostas: RespostasQuestionario): boolean {
   const g = lerLeituraGuardada(arm, CHAVE_NOTIFICACAO_ATUAL)
-  return g ? gravarLeituraGuardada(arm, chaveDaNotificacao(caseId), g) : false
+  return g && leituraCombina(g.respostas, respostas) ? gravarLeituraGuardada(arm, chaveDaNotificacao(caseId), g) : false
+}
+
+/** "Prefiro preencher à mão": a leitura atual sai, e nada dela chega ao formulário. */
+export function descartarLeitura(arm: Armazenamento | null): void {
+  try {
+    arm?.removeItem(CHAVE_NOTIFICACAO_ATUAL)
+  } catch {
+    /* bloqueado: nada a apagar */
+  }
 }
 
 export function apagarLeitura(arm: Armazenamento | null, caseId: string): void {

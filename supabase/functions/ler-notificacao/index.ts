@@ -9,6 +9,9 @@ import { lerNotificacao } from "./leitura.ts";
 const MAX_BODY_BYTES = 6 * 1024 * 1024;
 // 10 leituras por IP por hora.
 const passaNoLimite = createRateLimiter(3_600_000, 10);
+// O X-Forwarded-For pode ser forjado, e o saldo da DeepSeek é o mesmo do pipeline:
+// um teto por instância, sem chave de IP, limita o estrago de quem forjar.
+const passaNoTetoGlobal = createRateLimiter(3_600_000, 300);
 
 type Registro = {
   imagens: number; bytes: number; ms: number; status: number; erro: string | null
@@ -41,7 +44,7 @@ Deno.serve(async (req) => {
   if (!originAllowed(origin, allowedOrigins)) return falha("origem", 403);
 
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? null;
-  if (!passaNoLimite(ip)) return falha("limite", 429);
+  if (!passaNoLimite(ip) || !passaNoTetoGlobal("todas")) return falha("limite", 429);
   if (bytes > MAX_BODY_BYTES) return falha("tamanho", 413);
 
   const apiKey = Deno.env.get("DEEPSEEK_API_KEY");

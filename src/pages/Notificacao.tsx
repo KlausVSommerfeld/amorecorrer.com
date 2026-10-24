@@ -6,8 +6,8 @@ import { carregarLista } from '../lib/enquadramentos';
 import { ErroDeImagem, fotoParaJpeg, pdfParaJpegs } from '../lib/imagens';
 import { lerNotificacao } from '../lib/lerNotificacao';
 import {
-  CHAVE_NOTIFICACAO_ATUAL, gravarLeituraGuardada, lerLeituraGuardada, mesclarLeitura, respostasDaLeitura,
-  type LeituraGuardada,
+  CHAVE_NOTIFICACAO_ATUAL, aplicarLeitura, descartarLeitura, gravarLeituraGuardada, lerLeituraGuardada,
+  respostasDaLeitura, type LeituraGuardada,
 } from '../lib/notificacao';
 import {
   CHAVE_ATUAL, RESPOSTAS_VAZIAS, armazenamentoDoNavegador, gravarRespostas, lerRespostas, type RespostasQuestionario,
@@ -19,7 +19,6 @@ export type EstadoDaLeitura = { daLeitura: true; respostas: RespostasQuestionari
 type Anexo = { arquivo: File; url: string };
 type Estado = 'escolhendo' | 'lendo' | 'erro' | 'paginas';
 
-const PARES = [['amparo_legal', 'codigo_enquadramento']] as const;
 
 /** Foto em miniatura; PDF, outro tipo ou imagem que o navegador não abre (HEIC fora do Safari) mostram o nome. */
 const Miniatura = ({ anexo, indice }: { anexo: Anexo; indice: number }) => {
@@ -116,7 +115,7 @@ const Notificacao = () => {
     const novas = respostasDaLeitura(resposta.leitura, itens);
     const arm = armazenamentoDoNavegador();
     const anterior = lerLeituraGuardada(arm, CHAVE_NOTIFICACAO_ATUAL);
-    const respostas = mesclarLeitura(lerRespostas(arm, CHAVE_ATUAL) ?? RESPOSTAS_VAZIAS, anterior?.respostas ?? null, novas, PARES);
+    const respostas = aplicarLeitura(lerRespostas(arm, CHAVE_ATUAL) ?? RESPOSTAS_VAZIAS, anterior?.respostas ?? null, novas);
     const guardada: LeituraGuardada = { versao_formato: 1, leitura: resposta.leitura, respostas: novas };
     gravarRespostas(arm, CHAVE_ATUAL, respostas);
     gravarLeituraGuardada(arm, CHAVE_NOTIFICACAO_ATUAL, guardada);
@@ -184,7 +183,7 @@ const Notificacao = () => {
               onClick={ler} disabled={!selecao?.ok || lendo}>
               {lendo ? 'Lendo…' : 'Ler a notificação'}
             </button>
-            <Link to="/questionario" className="link-acao">Prefiro preencher à mão</Link>
+            <Link to="/questionario" onClick={() => descartarLeitura(armazenamentoDoNavegador())} className="link-acao">Prefiro preencher à mão</Link>
           </div>
 
           <p role="status" aria-live="polite" className="form-hint mt-3">
@@ -196,7 +195,7 @@ const Notificacao = () => {
               <p className="form-error" role="alert">{mensagem}</p>
               <div className="mt-3 flex flex-wrap gap-4">
                 <button type="button" className="btn btn--ghost" onClick={limpar}>Tentar outra foto</button>
-                <Link to="/questionario" className="btn btn--ghost">Preencher à mão</Link>
+                <Link to="/questionario" onClick={() => descartarLeitura(armazenamentoDoNavegador())} className="btn btn--ghost">Preencher à mão</Link>
               </div>
             </div>
           )}

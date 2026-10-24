@@ -27,3 +27,11 @@ test('o log nunca leva a leitura nem as imagens', () => {
 test('nada de banco nem Storage', () => {
   assert.doesNotMatch(fonte, /supabase-js|createClient|storage/)
 })
+
+// Revisão final: o X-Forwarded-For pode ser forjado e o saldo da DeepSeek é o mesmo do
+// pipeline. Um teto por instância, sem chave de IP, limita o estrago de quem forjar.
+test('teto global de 300 leituras por hora por instância, antes de ler o corpo', () => {
+  assert.match(fonte, /const passaNoTetoGlobal = createRateLimiter\(3_600_000, 300\)/)
+  assert.match(fonte, /passaNoTetoGlobal\("todas"\)/)
+  assert.ok(fonte.indexOf('passaNoTetoGlobal("todas")') < fonte.indexOf('req.json()'))
+})

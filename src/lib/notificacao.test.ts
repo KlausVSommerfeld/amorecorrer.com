@@ -1,11 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  CHAVE_NOTIFICACAO_ATUAL, IDENTIFICADORES, apagarLeitura, camposDaLeitura, chaveDaNotificacao, gravarLeituraGuardada,
+  CHAVE_NOTIFICACAO_ATUAL, IDENTIFICADORES, apagarLeitura, aplicarLeitura, camposDaLeitura, chaveDaNotificacao,
+  descartarLeitura, gravarLeituraGuardada,
   lerLeituraGuardada, mesclarLeitura, respostasDaLeitura, veioDaLeitura, vincularLeituraAoCaso, type Leitura,
 } from './notificacao.ts'
 import { DEFESA_PREVIA, RECURSO_JARI } from './estagios.ts'
-import type { Armazenamento } from './questionario.ts'
+import { RESPOSTAS_VAZIAS, type Armazenamento } from './questionario.ts'
 import type { Enquadramento } from './enquadramentos.ts'
 
 class Memoria implements Armazenamento {
@@ -114,7 +115,7 @@ test('guardar, vincular ao caso, ler e apagar', () => {
   assert.equal(CHAVE_NOTIFICACAO_ATUAL, 'notificacao_atual')
   assert.equal(chaveDaNotificacao('CASO_1'), 'notificacao_CASO_1')
   assert.equal(gravarLeituraGuardada(arm, CHAVE_NOTIFICACAO_ATUAL, g), true)
-  assert.equal(vincularLeituraAoCaso(arm, 'CASO_1'), true)
+  assert.equal(vincularLeituraAoCaso(arm, 'CASO_1', RESPOSTAS_VAZIAS), true)
   assert.deepEqual(lerLeituraGuardada(arm, chaveDaNotificacao('CASO_1')), g)
   apagarLeitura(arm, 'CASO_1')
   assert.equal(lerLeituraGuardada(arm, chaveDaNotificacao('CASO_1')), null)
@@ -129,7 +130,7 @@ test('leitura guardada ilegível é ausente', () => {
     assert.equal(lerLeituraGuardada(arm, 'k'), null, cru)
   }
   assert.equal(lerLeituraGuardada(null, 'k'), null)
-  assert.equal(vincularLeituraAoCaso(arm, 'CASO_2'), false)
+  assert.equal(vincularLeituraAoCaso(arm, 'CASO_2', RESPOSTAS_VAZIAS), false)
 })
 
 test('armazenamento bloqueado: nada lança', () => {
@@ -137,6 +138,56 @@ test('armazenamento bloqueado: nada lança', () => {
   const g = { versao_formato: 1 as const, leitura: LEITURA_VAZIA, respostas: respostasDaLeitura(LEITURA_VAZIA, null) }
   assert.equal(lerLeituraGuardada(q, 'k'), null)
   assert.equal(gravarLeituraGuardada(q, 'k', g), false)
-  assert.equal(vincularLeituraAoCaso(q, 'CASO_3'), false)
+  assert.equal(vincularLeituraAoCaso(q, 'CASO_3', RESPOSTAS_VAZIAS), false)
+  assert.doesNotThrow(() => descartarLeitura(q))
   assert.doesNotThrow(() => apagarLeitura(q, 'CASO_3'))
+})
+
+// Revisão final: a leitura de uma multa largada não pode preencher o formulário de outra.
+test('vincular só a leitura que combina com as respostas pagas', () => {
+  const arm = new Memoria()
+  const respostasA = respostasDaLeitura({ ...LEITURA_VAZIA, data_limite: '2026-11-20', codigo_infracao: '7455-0' }, ITENS)
+  gravarLeituraGuardada(arm, CHAVE_NOTIFICACAO_ATUAL, { versao_formato: 1, leitura: { ...LEITURA_VAZIA, placa: 'ABC1234' }, respostas: respostasA })
+  const multaB = { ...RESPOSTAS_VAZIAS, data_limite: '2026-12-05', amparo_legal: 'art. 244, I', codigo_enquadramento: '5185-1' }
+  assert.equal(vincularLeituraAoCaso(arm, 'CASO_B', multaB), false)
+  assert.equal(lerLeituraGuardada(arm, chaveDaNotificacao('CASO_B')), null)
+  // A mesma multa, com o cliente corrigindo só a velocidade: vincula.
+  const multaA = { ...RESPOSTAS_VAZIAS, ...respostasA, velocidade_permitida: '60' }
+  assert.equal(vincularLeituraAoCaso(arm, 'CASO_A', multaA), true)
+  // O cliente corrigiu a data-limite lida, mas o enquadramento bate: vincula.
+  assert.equal(vincularLeituraAoCaso(arm, 'CASO_A2', { ...multaA, data_limite: '2026-11-21' }), true)
+})
+
+test('leitura sem data-limite nem enquadramento não tem o que contradizer', () => {
+  const arm = new Memoria()
+  gravarLeituraGuardada(arm, CHAVE_NOTIFICACAO_ATUAL, { versao_formato: 1, leitura: { ...LEITURA_VAZIA, placa: 'ABC1234' }, respostas: respostasDaLeitura(LEITURA_VAZIA, null) })
+  assert.equal(vincularLeituraAoCaso(arm, 'CASO_C', { ...RESPOSTAS_VAZIAS, data_limite: '2026-12-05' }), true)
+})
+
+test('"Prefiro preencher à mão" descarta a leitura atual', () => {
+  const arm = new Memoria()
+  gravarLeituraGuardada(arm, CHAVE_NOTIFICACAO_ATUAL, { versao_formato: 1, leitura: LEITURA_VAZIA, respostas: respostasDaLeitura(LEITURA_VAZIA, null) })
+  descartarLeitura(arm)
+  assert.equal(lerLeituraGuardada(arm, CHAVE_NOTIFICACAO_ATUAL), null)
+  assert.doesNotThrow(() => descartarLeitura(null))
+})
+
+test('primeira leitura substitui respostas antigas; as de quem dirigia e do relato ficam', () => {
+  const antigas = { ...RESPOSTAS_VAZIAS, estagio: RECURSO_JARI, data_limite: '2026-10-09', amparo_legal: 'Art 218, II, CTB',
+    cliente_conduzia: 'sim' as const, versao: 'propria' as const, justificativa: 'Não vi a placa.' }
+  const novas = respostasDaLeitura({ ...LEITURA_VAZIA, tipo_notificacao: 'autuacao', data_limite: '2026-11-20', codigo_infracao: '7455-0' }, ITENS)
+  const r = aplicarLeitura(antigas, null, novas)
+  assert.deepEqual([r.estagio, r.data_limite, r.amparo_legal, r.codigo_enquadramento, r.multa_de_radar],
+    [DEFESA_PREVIA, '2026-11-20', 'art. 218, I', '7455-0', 'sim'])
+  assert.deepEqual([r.cliente_conduzia, r.versao, r.justificativa], ['sim', 'propria', 'Não vi a placa.'])
+  // O que a leitura não trouxe continua como estava.
+  assert.equal(aplicarLeitura({ ...antigas, velocidade_aferida: '91' }, null, novas).velocidade_aferida, '91')
+})
+
+test('leitura seguinte preserva o que o cliente editou', () => {
+  const anterior = respostasDaLeitura({ ...LEITURA_VAZIA, data_limite: '2026-11-20', velocidade_permitida: '80' }, ITENS)
+  const atuais = { ...RESPOSTAS_VAZIAS, ...anterior, velocidade_permitida: '60' }
+  const novas = respostasDaLeitura({ ...LEITURA_VAZIA, data_limite: '2026-10-01', velocidade_permitida: '80' }, ITENS)
+  const r = aplicarLeitura(atuais, anterior, novas)
+  assert.deepEqual([r.data_limite, r.velocidade_permitida], ['2026-10-01', '60'])
 })

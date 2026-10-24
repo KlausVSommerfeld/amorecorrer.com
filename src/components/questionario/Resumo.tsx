@@ -26,7 +26,7 @@ const Resumo = ({ r, aoRevisar, aoVencer }: { r: RespostasQuestionario; aoRevisa
   const { estado, enviando, iniciar } = useCheckout((caseId) => {
     const arm = armazenamentoDoNavegador();
     vincularAoCaso(arm, caseId, r);
-    vincularLeituraAoCaso(arm, caseId);
+    vincularLeituraAoCaso(arm, caseId, r);
   });
   // O resumo pode ficar aberto até depois da meia-noite do último dia: o prazo é
   // conferido de novo no clique, e vencido não vende (spec §2; revisão final).
