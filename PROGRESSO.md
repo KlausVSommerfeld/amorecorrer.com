@@ -118,6 +118,13 @@ Detalhe de cada um na entrada de sessão correspondente, ao fim do arquivo.
 - **Dois conjuntos de `.env`** (pendência 13) — decidir o canônico e apagar o outro.
 - **`tests/edge-functions/README.md` desatualizado** — e nenhum dos quatro scripts cobre PDF ou e-mail.
 
+## Sessão de 24–27/10/2026 — Ajustes depois do OCR (branch `feat/ocr-notificacao`)
+
+- **O Vite do Windows não subia** ("You installed esbuild for another platform"): o `npm install pdfjs-dist` da sessão anterior, feito no WSL, trocou o `@esbuild/win32-x64` pelo do Linux — cada `npm install` deixa só os binários da plataforma em que roda. Reinstalado pelo npm do Windows (`powershell.exe`); o lockfile não mudou. O Vite do WSL deixa de subir; os testes `node --test` seguem rodando lá.
+- **A busca do enquadramento só sugeria com o código inteiro** (achado do Klaus): "7", "74" e "745" eram lidos como artigo e não davam nada, porque a spec de 15/10 reservava um a três dígitos ao artigo. Agora só dígitos também casam com o começo do código ("745" → 7455-0). Não há ambiguidade: os códigos começam por 5, 6 ou 7, e os artigos de infração vão de 162 a 255. Teste novo em `enquadramentos.test.ts`; conferido no navegador.
+
+**Arquivos:** `src/lib/enquadramentos.ts`, `src/lib/enquadramentos.test.ts`, `PROGRESSO.md`.
+
 ## Sessão de 22–23/10/2026 — Leitura da notificação por foto (OCR) (branch `feat/ocr-notificacao`)
 
 A sessão abriu com o Radar INMETRO e o projeto 2 do questionário (consulta ao radar antes do pagamento); como a consulta precisa dos números do medidor, e o cliente os digita errado, o Klaus antecipou a Fase 7 do plano do radar, o OCR. Spec `docs/superpowers/specs/2026-10-23-ocr-notificacao-design.md`, plano `docs/superpowers/plans/2026-10-23-ocr-notificacao.md`.

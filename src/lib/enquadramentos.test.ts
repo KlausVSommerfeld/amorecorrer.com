@@ -40,6 +40,18 @@ test('palavras: sem acento, sem caixa, pelo começo', () => {
   assert.deepEqual(codigos('influencia alcool'), ['5169-1'])
 })
 
+// Quem digita o código vê a lista a cada dígito, não só no quarto (visto no navegador
+// em 27/10/2026). Os códigos começam por 5, 6 ou 7 e os artigos vão de 162 a 255:
+// o mesmo número nunca é as duas coisas.
+test('começo de código, antes do quarto dígito', () => {
+  assert.deepEqual(codigos('745'), ['7455-0'])
+  assert.deepEqual(codigos('74'), codigos('74').filter((c) => c.startsWith('74')))
+  assert.equal(codigos('74').length, 12)
+  assert.equal(codigos('7').length, LIMITE_DE_RESULTADOS)
+  assert.ok(codigos('7').every((c) => c.startsWith('7')))
+  assert.deepEqual(codigos('218'), ['7455-0', '7463-0', '7471-0'])
+})
+
 test('nada a buscar', () => {
   for (const t of ['', '   ', '2026-10-15', 'xyzw']) assert.deepEqual(codigos(t), [], t)
 })

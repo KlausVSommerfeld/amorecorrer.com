@@ -62,7 +62,7 @@ function doInciso(dispositivo: string, artigo: string, inciso: string): boolean 
 }
 
 /**
- * Busca por código ("7455-0", "745-50", "74550", "7455"), por artigo ("218", "165-A",
+ * Busca por código ("7455-0", "745-50", "74550", "7455", ou o começo: "745"), por artigo ("218", "165-A",
  * "art. 218, I") ou por palavras da descrição, sem acento ("velocidade 20"). Ordem
  * pelo código; no máximo LIMITE_DE_RESULTADOS.
  */
@@ -75,8 +75,13 @@ export function buscarEnquadramentos(termo: string, itens: readonly Enquadrament
   if (ref) {
     const artigo = ref[1] + (ref[2] ? `-${ref[2].toUpperCase()}` : '')
     const inciso = ref[3]?.toUpperCase()
+    // Só dígitos também é o começo de um código sendo digitado ("745" → 7455-0). Os
+    // códigos começam por 5, 6 ou 7 e os artigos vão de 162 a 255: nunca os dois.
+    const comecoDeCodigo = /^\d+$/.test(t)
     achados = itens.filter(
-      (i) => artigoDe(i.dispositivo) === artigo && (!inciso || doInciso(i.dispositivo, artigo, inciso)),
+      (i) =>
+        (artigoDe(i.dispositivo) === artigo && (!inciso || doInciso(i.dispositivo, artigo, inciso))) ||
+        (comecoDeCodigo && i.codigo.startsWith(t)),
     )
   } else if (SO_CODIGO.test(t) && digitos.length === 5) {
     const codigo = lerCodigo(digitos)
