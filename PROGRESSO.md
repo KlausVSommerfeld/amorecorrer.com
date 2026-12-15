@@ -118,6 +118,15 @@ Detalhe de cada um na entrada de sessão correspondente, ao fim do arquivo.
 - **Dois conjuntos de `.env`** (pendência 13) — decidir o canônico e apagar o outro.
 - **`tests/edge-functions/README.md` desatualizado** — e nenhum dos quatro scripts cobre PDF ou e-mail.
 
+## Sessão de 29/11/2026 — Deploy do enquadramento por lista: já estava feito
+
+- **O projeto da nuvem estava pausado** (`INACTIVE`, um mês sem uso no plano gratuito); reativado pelo MCP da Supabase, voltou a `ACTIVE_HEALTHY` em ~5 min.
+- **Os três passos do deploy já estavam no ar**, sem registro aqui: a migration `20261016000000_codigo_enquadramento` consta em `schema_migrations` e a coluna existe; a `form-submit` publicada (v89, de 17/10) grava `codigo_enquadramento`; a imagem `deploy-pipeline` é de 27/10 20:05, posterior ao merge, traz `tabela_enquadramentos.py` e `ENQUADRAMENTOS_JSON`, e nenhum commit em `pipeline/`, `server/`, `deploy/`, `enquadramentos/` ou `CTB-compilado_files/` veio depois. `/health` 200 pelo ngrok. A `form-submit` publicada ainda não tem a extração para `_shared/http.ts` da branch do OCR (sem mudança de comportamento); sobe com o merge.
+- **Um caso de teste de 29/10 sem registro:** `CASO_88d7b30d…`, pago, 7455-0, PDF gerado e registrado, e-mail recusado com `CERTIFICATE_VERIFY_FAILED … self-signed certificate`. O Norton voltou a interceptar o SMTP que sai do Docker Desktop: de dentro do contêiner, o certificado do `smtp.resend.com` é emitido por `Norton Web/Mail Shield Root` — a mesma armadilha de 15/10, com o *Mail Shield* religado. O caso ficou como está.
+- O CLI da Supabase autenticado é o do Windows (`powershell.exe … npx supabase`); o do WSL não tem login. Docker Desktop estava desligado; aberto pelo `Start-Process`.
+
+**Arquivos:** `PENDENCIAS.md`, `PROGRESSO.md`.
+
 ## Sessão de 24–27/10/2026 — Ajustes depois do OCR (branch `feat/ocr-notificacao`)
 
 - **O Vite do Windows não subia** ("You installed esbuild for another platform"): o `npm install pdfjs-dist` da sessão anterior, feito no WSL, trocou o `@esbuild/win32-x64` pelo do Linux — cada `npm install` deixa só os binários da plataforma em que roda. Reinstalado pelo npm do Windows (`powershell.exe`); o lockfile não mudou. O Vite do WSL deixa de subir; os testes `node --test` seguem rodando lá.

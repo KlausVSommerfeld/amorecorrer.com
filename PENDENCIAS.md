@@ -8,7 +8,7 @@ Lista bruta do que ainda está em aberto. O contexto de cada item está no `PROG
 - `#N` é o número estável da pendência em `PROGRESSO.md › Pendências e decisões em aberto`. Item sem número não tem entrada lá.
 - Sem explicação aqui: uma linha por item.
 
-*Atualizado em 2026-10-23.*
+*Atualizado em 2026-11-29.*
 
 ---
 
@@ -26,11 +26,13 @@ Lista bruta do que ainda está em aberto. O contexto de cada item está no `PROG
 - **Hospedagem do frontend** — o site **nunca foi ao ar**: `amorecorrer.com` e `www` não resolvem (conferido em 01/10/2026). É o primeiro deploy, não uma republicação, e leva junto o `Form.tsx` da Fase 4 e o campo da velocidade considerada. Falta: escolher onde (recomendação: o mesmo VPS do #11, com o Caddy servindo o `dist/`), build com as `VITE_*` de produção, fallback de SPA (`/form` vem do redirect do Stripe; `public/.htaccess` já resolve em Apache, no Caddy é um `try_files`), DNS da raiz e do `www`, e `ORIGIN_WHITELIST`/`FRONTEND_URL` da Edge batendo com o domínio. **Só junto com o #11 ou depois dele** — sem pipeline, o cliente paga e não recebe nada. → Sessão de 01/10/2026 · plano do VPS, "Notas de execução"
 - **#2 Preço na conta live** — criar produto e os dois preços em `acct_1RrARg…`, `secrets set STRIPE_PRICE_ID_FULL`; decidir prazo global de campanha vs. por visitante. → 2026-08-15 — Preço cheio fora da promoção
 - **`.env.production`** — 13 valores ainda como `SUBSTITUA_`. → `CLAUDE.md › Variáveis de ambiente`
-- **Deploy do enquadramento por lista** — na ordem: `npx supabase db push` (coluna `codigo_enquadramento`), `npx supabase functions deploy form-submit`, rebuild do contêiner do pipeline (`--build`, que leva a tabela; conferir antes se há caso em `generating`). Na ordem inversa, todo envio do formulário falharia no insert. O site só vai com o campo novo depois dos três. → Sessão de 15–17/10/2026 (enquadramento por lista)
 - **#25 Caixa de e-mail do produto** — contato oficial é Gmail; `no-reply@` sem caminho de resposta. *Decisão do Klaus.* → Sessão de 13–14/09/2026
 - **#17 `VITE_STRIPE_PUBLISHABLE_KEY` `pk_live_…` órfã** — remover ou trocar pela de teste. → Sessão de 03/09/2026
 
 ## Robustez do fluxo
+
+- **O Norton voltou a interceptar o SMTP do contêiner** (conferido em 29/11/2026: certificado do `smtp.resend.com` emitido por `Norton Web/Mail Shield Root`). Enquanto durar, toda entrega pela máquina do Klaus vai a `failed` com o PDF pronto. Desligar o *Mail Shield* de vez ou excluir o Docker Desktop dele. *Klaus.* Some no VPS. → Sessão de 29/11/2026
+- **`CASO_88d7b30d…` (teste de 29/10) em `failed` com o PDF pronto**, pelo Norton. Reenviar à mão (como o `363f` em 15/10) depois de resolver o Norton, ou apagar. *Decisão do Klaus.* → Sessão de 29/11/2026
 
 - **Caso `failed` com o PDF pronto não tem caminho de reenvio**: a `form-submit` recusa caso finalizado (409) e o worker não reprocessa. Com as novas tentativas do e-mail fica mais raro, mas um SMTP fora do ar por mais de ~20 s ainda deixa o cliente pagante sem nada. Falta um reenvio (manual ou automático) que use o PDF já registrado em `generated_documents`. → Sessão de 08/10/2026 (teste ponta a ponta pelo questionário)
 - **Caso pago parado em `pending` depois de um 503, se o cliente não clicar de novo** — a webhook já respondeu 200 e não volta a tentar; o caso fica visível (503 na tela, `[entrega] pipeline_*` e `devolvido` no log), mas sem alerta nem varredura. Mesma família do #6 (fila durável): uma varredura de casos pagos em `pending` ou um alerta resolveria. → Sessão de 09/10/2026 (revisão final da entrega única)
