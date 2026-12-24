@@ -559,6 +559,46 @@ def _data_br(valor: Any) -> str | None:
     return f"{dia:02d}/{mes:02d}/{ano}"
 
 
+def resumo_do_cliente(case: dict[str, Any]) -> str:
+    """O que o cliente informou, para ele conferir com a peça (spec 2026-12-24, §6).
+    Vai só no e-mail. CPF e endereço ficam de fora: já estão na peça. Sem nada a
+    mostrar, devolve ''."""
+
+    def linha(chave: str) -> str:
+        return " ".join(_txt(case, chave).split())
+
+    velocidades = [
+        (nome, linha(f"velocidade_{nome}")) for nome in ("permitida", "aferida", "considerada")
+    ]
+    velocidades = [(nome, valor) for nome, valor in velocidades if valor]
+    conduzia = case.get("cliente_conduzia")
+    relato = _txt(case, "justificativa")
+    itens = [
+        ("Estágio", linha("especie_documento")),
+        ("Auto de infração", linha("numero_auto")),
+        ("Placa", linha("placa").upper()),
+        ("Data da infração", data_da_infracao(case.get("data_infracao"))),
+        ("Local", linha("local_infracao")),
+        ("Órgão autuador", linha("orgao_autuador")),
+        ("Enquadramento", linha("amparo_legal")),
+        (
+            "Velocidade " + " / ".join(nome for nome, _ in velocidades),
+            " / ".join(valor for _, valor in velocidades) + " km/h" if velocidades else "",
+        ),
+        ("Quem dirigia", "você" if conduzia is True else "outra pessoa" if conduzia is False else ""),
+    ]
+    linhas = [f"{rotulo}: {valor}" for rotulo, valor in itens if valor]
+    if relato:
+        linhas.append(f'Seu relato:\n"{relato}"')
+    if not linhas:
+        return ""
+    return (
+        "O QUE VOCÊ NOS INFORMOU\n"
+        "Confira com a peça antes de protocolar. Este resumo é só para você: não o "
+        "entregue ao órgão.\n\n" + "\n".join(linhas)
+    )
+
+
 def corpo_do_email(case: dict[str, Any]) -> str:
     """O aviso de revisão saiu da peça (o cliente protocola o PDF como está) e
     veio para cá, em passos (spec 2026-10-02, §4.7). O aviso de indicação do
@@ -576,6 +616,8 @@ def corpo_do_email(case: dict[str, Any]) -> str:
         else "3. Protocole no órgão de trânsito até o prazo que consta da sua notificação — no "
         "balcão, pelos Correios ou pelo site do órgão, conforme ele aceitar.\n\n"
     )
+    resumo = resumo_do_cliente(case)
+    resumo = f"{resumo}\n\n" if resumo else ""
     return (
         "Olá,\n\n"
         "Sua peça está pronta, em anexo, para você imprimir e protocolar:\n\n"
@@ -585,6 +627,7 @@ def corpo_do_email(case: dict[str, Any]) -> str:
         f"{aviso}"
         "Revise o texto antes de protocolar: ele foi redigido com apoio de inteligência "
         "artificial a partir das informações que você enviou.\n\n"
+        f"{resumo}"
         f"Identificação do pedido: {_txt(case, 'case_id')}\n\n"
         "Cordialmente,\nAmo Recorrer"
     )

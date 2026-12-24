@@ -35,6 +35,7 @@ from peca import (
     paragrafo_para_pdf,
     remover_enderecamento,
     remover_prefacio,
+    resumo_do_cliente,
 )
 
 CASO = {
@@ -482,6 +483,74 @@ class TestCorpoDoEmail(unittest.TestCase):
                 self.assertIn(trecho, AVISO_INDICACAO_CONDUTOR)
         self.assertNotIn("*", AVISO_INDICACAO_CONDUTOR)
         self.assertNotIn("contran", AVISO_INDICACAO_CONDUTOR.lower())
+
+
+class TestResumoDoCliente(unittest.TestCase):
+    COMPLETO = {
+        "case_id": "CASO_abc",
+        "especie_documento": DEFESA_PREVIA,
+        "numero_auto": "E123456",
+        "placa": "abc1d23",
+        "data_infracao": "2026-10-01T14:30:00",
+        "local_infracao": "Av. Brasil,\n 100",
+        "orgao_autuador": "CET-RIO",
+        "amparo_legal": "art. 218, I",
+        "velocidade_permitida": 80,
+        "velocidade_aferida": 97,
+        "velocidade_considerada": 90,
+        "cliente_conduzia": False,
+        "justificativa": "Linha 1\nLinha 2\n",
+    }
+
+    def test_completo(self):
+        self.assertEqual(resumo_do_cliente(self.COMPLETO), (
+            "O QUE VOCÊ NOS INFORMOU\n"
+            "Confira com a peça antes de protocolar. Este resumo é só para você: não o "
+            "entregue ao órgão.\n\n"
+            f"Estágio: {DEFESA_PREVIA}\n"
+            "Auto de infração: E123456\n"
+            "Placa: ABC1D23\n"
+            "Data da infração: 01/10/2026 14:30\n"
+            "Local: Av. Brasil, 100\n"
+            "Órgão autuador: CET-RIO\n"
+            "Enquadramento: art. 218, I\n"
+            "Velocidade permitida / aferida / considerada: 80 / 97 / 90 km/h\n"
+            "Quem dirigia: outra pessoa\n"
+            "Seu relato:\n"
+            '"Linha 1\nLinha 2"'))
+
+    def test_quem_dirigia(self):
+        self.assertIn("Quem dirigia: você\n", resumo_do_cliente(dict(self.COMPLETO, cliente_conduzia=True)))
+        sem_resposta = {k: v for k, v in self.COMPLETO.items() if k != "cliente_conduzia"}
+        for case in (sem_resposta, dict(sem_resposta, cliente_conduzia=None)):
+            self.assertNotIn("Quem dirigia", resumo_do_cliente(case))
+
+    def test_velocidades_parciais(self):
+        self.assertIn("Velocidade permitida / considerada: 80 / 90 km/h\n",
+                      resumo_do_cliente(dict(self.COMPLETO, velocidade_aferida=None)))
+        nenhuma = dict(self.COMPLETO, velocidade_permitida=None, velocidade_aferida=None,
+                       velocidade_considerada=None)
+        self.assertNotIn("Velocidade", resumo_do_cliente(nenhuma))
+
+    def test_sem_nada_a_mostrar_o_bloco_some(self):
+        for case in ({"case_id": "CASO_abc"},
+                     dict.fromkeys(self.COMPLETO),
+                     {"case_id": "CASO_abc", "justificativa": "  ", "placa": ""}):
+            with self.subTest(case=case):
+                self.assertEqual(resumo_do_cliente(case), "")
+                self.assertNotIn("O QUE VOCÊ NOS INFORMOU", corpo_do_email(case))
+
+    def test_dados_pessoais_ficam_de_fora(self):
+        pessoais = {"cpf": "52998224725", "endereco": "Rua X, 9", "cep": "20000000",
+                    "cnh": "99887766554", "telefone": "21999990000"}
+        self.assertEqual(resumo_do_cliente({**self.COMPLETO, **pessoais}),
+                         resumo_do_cliente(self.COMPLETO))
+
+    def test_lugar_no_email(self):
+        corpo = corpo_do_email(self.COMPLETO)
+        self.assertIn(resumo_do_cliente(self.COMPLETO), corpo)
+        self.assertLess(corpo.index("inteligência artificial"), corpo.index("O QUE VOCÊ"))
+        self.assertLess(corpo.index("O QUE VOCÊ"), corpo.index("Identificação do pedido"))
 
 
 class TestRemoverFrasesDoCliente(unittest.TestCase):
