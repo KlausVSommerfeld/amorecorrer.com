@@ -8,7 +8,7 @@ Lista bruta do que ainda está em aberto. O contexto de cada item está no `PROG
 - `#N` é o número estável da pendência em `PROGRESSO.md › Pendências e decisões em aberto`. Item sem número não tem entrada lá.
 - Sem explicação aqui: uma linha por item.
 
-*Atualizado em 2026-12-15.*
+*Atualizado em 2026-12-24.*
 
 ---
 
@@ -80,6 +80,14 @@ Spec e plano de 2026-10-23; branch `feat/ocr-notificacao`. Nada vai ao ar antes 
 - *Menor:* o log da Edge registra tokens só nas leituras com 200; um 422 também gasta tokens. → Sessão de 22–23/10/2026 (OCR)
 - *Menores da revisão final (adiados):* número grande em campo identificador vira notação imprecisa (`Number.isSafeInteger`; aceitar só texto em nº do auto, RENAINF e medidor); `"e_notificacao": "false"` em texto é ignorado; data e hora com segundos viram `null`; nº de série aceita rótulo junto ("Nº de série: …" → quebra a busca no radar; restringir a `[A-Z0-9./-]`); texto antes da cerca do JSON dá 502; as fotos são decodificadas todas juntas (`Promise.all`; memória em celular fraco); sair da página durante o preparo das fotos ainda manda o pedido pago; "multa de radar?" pode mudar com foto nova mesmo com o enquadramento editado; a etiqueta "confira dígito a dígito" não está no `aria-describedby` do campo; o eval tira as notificações que falharam do denominador e não imprime custo em reais; o teto de 6 MB só olha o `Content-Length`; o mapa do limitador nunca é podado. → Sessão de 22–23/10/2026 (OCR, revisão final)
 - *Menor:* o `npm install` desta sessão, feito no WSL, deixou binários linux no `node_modules` (esbuild só `linux-x64`); quem rodar o Vite pelo Windows precisa de `npm install` lá. → Sessão de 22–23/10/2026 (OCR)
+
+## Registro de auditoria
+
+Spec e plano de 2026-12-24.
+
+- **Teste real** — reconstruir os contêineres, passar um caso da sandbox e conferir o `.json` ao lado do PDF no bucket e o bloco "O que você nos informou" no e-mail. *Manda e-mail real; com o Klaus, e depende do Norton.* → Sessão de 24/12/2026
+- **Prazo de guarda dos registros** — hoje não se apagam. *Decisão do Klaus* (a política fala em "até 5 anos" para obrigações legais). → Sessão de 24/12/2026
+- **Privacidade** — citar o registro no texto da política, junto do item da DeepSeek; e um pedido de exclusão precisa apagar a pasta `<case_id>/` inteira do bucket. → Sessão de 24/12/2026
 
 ## A peça (pipeline)
 

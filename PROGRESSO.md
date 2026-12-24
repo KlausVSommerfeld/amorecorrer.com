@@ -118,6 +118,16 @@ Detalhe de cada um na entrada de sessão correspondente, ao fim do arquivo.
 - **Dois conjuntos de `.env`** (pendência 13) — decidir o canônico e apagar o outro.
 - **`tests/edge-functions/README.md` desatualizado** — e nenhum dos quatro scripts cobre PDF ou e-mail.
 
+## Sessão de 24/12/2026 — Registro de auditoria da peça (branch `feat/ocr-notificacao`)
+
+- **Por quê:** o rascunho da IA e as instruções que ela recebeu se perdiam; sem eles não dava para saber se um erro (como o "seu filho dirigia") veio do modelo ou do código. Pedido do Klaus antes de corrigir esse erro.
+- **O que entrou:** `pipeline/registro.py` monta um JSON por caso, e o worker o grava ao lado do PDF no `generated-recursos`, também quando o caso falha depois de lido. Falha ao gravá-lo só vira aviso no log. Sem migration e sem mudança no Express.
+- **Cliente:** não recebe o JSON (poderia ser protocolado junto, com o relato cru e os rascunhos recusados); o e-mail ganhou o bloco "O que você nos informou". Decisão do Klaus.
+- **Primeiros testes do `worker.py`** (`test_worker_registro.py`), sem rede, banco ou e-mail. Suíte do pipeline: 293 testes.
+- **Ficou em aberto:** o teste real, o prazo de guarda e o texto de privacidade (`PENDENCIAS.md › Registro de auditoria`).
+
+**Arquivos:** `pipeline/registro.py`, `pipeline/worker.py`, `pipeline/conferencia.py`, `pipeline/peca.py` e os testes deles; `CLAUDE.md`, `PENDENCIAS.md`, `PROGRESSO.md`, `.claude/skills/rodar-testes/SKILL.md`; spec e plano de 2026-12-24.
+
 ## Sessão de 24/12/2026 — CLAUDE.md enxuto, segunda rodada
 
 - **`CLAUDE.md`:** a seção de testes virou a skill `.claude/skills/rodar-testes/SKILL.md` (o aviso contra `unittest discover` continua na raiz); o item do tema escuro foi para `src/CLAUDE.md`; saíram seis comandos padrão, e as duas armadilhas do Docker já descritas em `deploy/README.md` viraram um ponteiro.
