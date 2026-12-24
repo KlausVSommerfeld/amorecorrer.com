@@ -15,15 +15,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ```bash
 npm install                 # gerenciador oficial: npm (lockfile versionado). Não usar bun/yarn/pnpm.
 npm run dev                 # Vite em :8080 — SEMPRE da raiz, nunca de dentro de src/
-npm run build               # build de produção -> dist/
-npm run lint                # eslint
 
-npx supabase start                                              # stack local (:54321, studio :54323)
 npx supabase functions serve --env-file .env.local              # edge functions locais
-npx supabase db push                                            # aplica migrations
 npx supabase db query --local -f tests/sql/assert_storage_setup.sql  # buckets no lugar?
-npx supabase functions deploy create-checkout-session           # deploy individual
-npx supabase secrets set KEY=value                              # secrets do projeto remoto
 
 npm run dev --prefix server  # API Express :3001 (tsx watch)
 npm run build --prefix server
@@ -37,33 +31,7 @@ bash deploy/ngrok-local.sh up -d --build express pipeline ngrok
 npm run dev -- --port 4173 --strictPort   # o site, na única origem que o ORIGIN_WHITELIST da nuvem aceita
 ```
 
-**Testes:** há três instrumentos, e nenhum cobre o fluxo inteiro sozinho.
-
-```bash
-# 26 testes de borda do RPC do radar (pgTAP), isolados dos radares reais (TRUNCATE revertido). `supabase test db` falha sob WSL
-# pelo helper de credenciais do Docker; por psql funciona igual:
-docker exec -i supabase_db_<ref> psql -U postgres -d postgres -Xqt \
-  -f - < supabase/tests/verificar_medidor_test.sql | grep -E '^ *(not )?ok'
-
-# 29 testes da entrega única (pgTAP, transação revertida) e a prova de concorrência
-# (dois psql reservando o mesmo caso; cria e apaga um caso de teste no banco local):
-docker exec -i supabase_db_<ref> psql -U postgres -d postgres -Xqt \
-  -f - < supabase/tests/entrega_test.sql | grep -E '^ *(not )?ok|ERROR'
-bash supabase/tests/entrega_concorrencia.sh
-
-# 53 testes da RLS fechada (pgTAP, transação revertida): a chave anônima barrada, a service_role
-# funcionando e varreduras do catálogo que reprovam tabela, política ou função nova aberta:
-docker exec -i supabase_db_<ref> psql -U postgres -d postgres -Xqt \
-  -f - < supabase/tests/rls_test.sql | grep -E '^ *(not )?ok|ERROR'
-
-# asserção de Storage — buckets e policies NÃO entram no `db dump`, então é a
-# única rede contra a regressão do bucket sumir:
-npx supabase db query --local -f tests/sql/assert_storage_setup.sql
-```
-
-Os testes Python do pipeline rodam fora do venv, de dentro de `pipeline/`: `python3 -m unittest test_verificacao test_diagnostico_paridade test_prompt test_peca test_base_legal test_conferencia test_velocidade test_pdf_peca test_tentativas test_tabela_enquadramentos`. O `test_pdf_peca` precisa de `reportlab` e `pyphen` e se pula sem eles; para rodá-lo fora do venv: `pip install --target "$HOME/.cache/amorecorrer-pdfdeps" reportlab==4.4.0 pyphen==0.18.1` e `PYTHONPATH="$HOME/.cache/amorecorrer-pdfdeps:."`. **Nunca `unittest discover`** — `test_resend_smtp.py` casa com o padrão e manda um e-mail real ao ser importado. O extrator da tabela de enquadramentos tem 23 testes contra o PDF real, de dentro de `enquadramentos/`: `PYTHONPATH="$HOME/.cache/amorecorrer-pdftext:$HOME/.cache/ctb-testdeps" python3 -m pytest -q` (pypdf 5.1.0 em `$HOME/.cache/amorecorrer-pdftext`; os do CTB, de dentro de `CTB-compilado_files/`, com `PYTHONPATH="$HOME/.cache/ctb-testdeps" python3 -m pytest -q tests/`). O `npm run radar:test` cobre também `supabase/functions/form-submit/*.test.ts`, `supabase/functions/_shared/*.test.ts`, `supabase/functions/stripe-webhook/*.test.ts` e `supabase/functions/ler-notificacao/*.test.ts`. O eval da leitura contra notificações reais (que nunca entram no git) está em `scripts/ocr-eval/README.md`.
-
-Os 4 scripts PowerShell em `tests/edge-functions/*.ps1` são manuais e **param no formulário — nenhum deles chega ao PDF ou ao e-mail**; o `README.md` de lá está desatualizado. O fluxo completo com PDF e e-mail foi exercitado à mão em 15/09/2026 (ver `PROGRESSO.md`).
+**Testes:** os comandos e as armadilhas de cada suíte (pgTAP, pipeline, extratores, `radar:test`, Storage) estão na skill `rodar-testes` (`.claude/skills/rodar-testes/SKILL.md`). **Nunca rode `unittest discover` no `pipeline/`** — `test_resend_smtp.py` casa com o padrão e manda um e-mail real ao ser importado.
 
 O ciclo completo local exige 5 processos: Supabase, functions serve, Vite, Express e FastAPI. Com Supabase **na nuvem**, as Edge Functions não enxergam `localhost` — o pipeline precisa de URL HTTPS pública em `DISPATCH_PIPELINE_URL`. Desde 15/10/2026 ela é fixa: `deploy/docker-compose.ngrok.yml` sobe Express e pipeline em contêineres (lendo o `.env` da raiz) e o ngrok com o domínio gratuito da conta, que só deixa passar `/hooks/dispatch` e `/health`. Com os contêineres no ar, não suba uvicorn nem Express no Windows, e mudou código, `--build` de novo. No lançamento, as mesmas imagens vão para o VPS atrás do Caddy (#11).
 
@@ -102,7 +70,7 @@ Mensagens assinadas: o corpo JSON **compacto** (`separators=(",",":")`) nos POST
 
 Invariantes: `reservar_entrega` só devolve a chave se a sessão **do caso** (`stripe_sessions` pelo `case_id`) está `paid` **e** o formulário está `pending` — e na mesma transação passa o formulário a `generating`: de dois disparos simultâneos, um só recebe a chave. Caso contrário retorna conjunto vazio (não é erro). A `dispatch_key` é reaproveitada nas novas tentativas — é a chave de idempotência do e-mail. As duas funções da entrega têm `EXECUTE` só para `service_role`: `devolver_entrega` exposta à chave anônima reabriria casos em `generating`. **A chave anônima não tem acesso a nada do schema `public`** (migration `20261012000000_rls_fechada`): `anon` e `authenticated` não têm privilégio em tabela alguma, toda política é `TO service_role`, e só a `service_role` (Edge, Express, pipeline) lê e grava. Tabela nova liga a RLS e nasce sem privilégio para a chave anônima (o privilégio padrão do `public` foi mudado); dar acesso a ela exige um `GRANT` explícito, justificado na migration. Toda função `SECURITY DEFINER` sai com `REVOKE ALL … FROM PUBLIC, anon, authenticated` — o `EXECUTE` para `PUBLIC` é padrão global do Postgres e não sai por schema. O `supabase/tests/rls_test.sql` varre o catálogo e reprova quem esquecer. Até 12/10/2026 a baseline tinha as políticas do fluxo sem `TO` (valiam para `public`) e o radar era legível pela chave anônima. O `id` de uma linha existente em `stripe_sessions` nunca é reescrito pelo webhook, para preservar a FK `dispatches.stripe_session_id`.
 
-**O schema vive em doze migrations**: uma baseline (09-10/09/2026) que consolidou as doze antigas e corrigiu o que elas deixaram errado, duas do radar, a do bucket, a dos campos do medidor em `form_submissions`, a da verificação do medidor no fluxo (ambas de 24/09/2026), a da velocidade considerada (30/09/2026), a do condutor do veículo (05/10/2026), a da data-limite de protocolo (07/10/2026), a da entrega única (09/10/2026), a da RLS fechada (12/10/2026) e a do código de enquadramento (16/10/2026). A baseline é um **retrato congelado** — toda mudança de schema entra como migration NOVA. Ela só voltaria a ser editada se o remoto fosse reconstruído de novo.
+**O schema vive em `supabase/migrations/`**, a partir de uma baseline (09-10/09/2026) que consolidou as doze antigas e corrigiu o que elas deixaram errado. A baseline é um **retrato congelado** — toda mudança de schema entra como migration NOVA. Ela só voltaria a ser editada se o remoto fosse reconstruído de novo.
 
 Nove invariantes que quebram em silêncio se forem desfeitas:
 
@@ -120,19 +88,7 @@ Os dois buckets privados vêm por migration — `generated-recursos` (PDFs do pi
 
 ## Design system
 
-Direção **"Notificação e Resposta"**: a página é feita da linguagem visual do documento que ela combate — campos rotulados, códigos monoespaçados, filetes, carimbo. Semântica de cor: **vermelho = a multa e o prazo, verde = o recurso e o protocolado**. A paleta de `COLOR_PALETTE.md` (extraída do favicon) é preservada integralmente; nenhum matiz novo entra.
-
-Fonte de verdade dos tokens: `src/index.css`. Três famílias, auto-hospedadas via `@fontsource` e importadas em `src/main.tsx` — **Archivo** (`font-display`/`font-sans`, grotesca institucional), **IBM Plex Mono** (`font-mono` — placa, artigo do CTB, nº do auto, `case_id`, cronômetro) e **Source Serif 4** (`font-serif`, reservada ao interior do documento gerado e citações do CTB; não usar em chrome de página).
-
-Botões são `.btn` + variante: `--solid` (fundo claro), `--inverse` (sobre verde), `--ghost`, `--disabled`. Nunca empilhar utilitários de cor sobre `.btn--*` — foi exatamente essa colisão que a refatoração eliminou. O átomo de layout é `.field` (rótulo mono em caixa alta + valor), copiado da notificação de autuação. Campo preenchido pela leitura da notificação leva `<EtiquetaLida />` (`.lida`, o verde mono do `.fieldset__name`): no questionário no rótulo, no formulário abaixo do campo, para não desalinhar a grade.
-
-Todas as páginas internas (`/form`, `/cancel`, `/terms`, `/privacy`, 404) são envolvidas pelo `<PageShell />` — masthead + rodapé —, e o formulário está agrupado em quatro `fieldset`: "Suas respostas" no topo (estágio, data-limite, condutor, enquadramento e velocidades, versão e relato — vem preenchido pelo questionário e continua editável), seguido de identificação, veículo e autuação, na ordem da notificação. O estado de erro dos campos sai de `aria-invalid`, não de `className` condicional; o CTA do formulário é `sticky` (solta quando o formulário acaba), enquanto o da home é `fixed` com listener de scroll.
-
-A home é montada por cinco blocos, cada um com seu prefixo de classe em `src/index.css`: `.hero` (assinatura), `.track` (as cinco etapas costuradas por um filete contínuo — sem `gap` entre as colunas, o espaço vem do padding, senão o filete se parte na calha do grid), `.doc` (a primeira página da peça, cortada por `mask-image`), `.closer` (a faixa verde de fechamento, único gradiente do site; `.on-green` troca os cinzas pelo papel) e `.footer`. O FAQ usa o **Accordion do shadcn**, não estado à mão.
-
-A assinatura da home é o `<NotificacaoHero />`: a réplica do auto em papel creme, a folha do recurso pousando por cima em serifa e o carimbo `.stamp` (tinta verde — o protocolado é verde, a multa é vermelha). A sequência de entrada roda **uma vez, no load**, encadeada pelos delays de `notice-settle` → `sheet-slide` → `stamp-drop` em `tailwind.config.ts`; as três usam `fill-mode: both`, e a guarda de `prefers-reduced-motion` em `src/index.css` (duração 0.01ms + `animation-delay: -1ms`) entrega o estado final sem movimento e sem espera. Toda a ousadia da página é gasta aqui: o resto são filetes, campos e tipografia.
-
-Todo par de cor em uso passa WCAG AA (verificado numericamente). Ao introduzir combinações novas, conferir antes de commitar — duas falhas reais já existiram aqui (`primary-light` sobre o hero verde a 2,05:1 e `muted-foreground` sobre papel a 3,15:1).
+O guia visual (direção, tokens, fontes, botões, `.field`, blocos da home, animação de entrada, contraste AA) vive em `src/CLAUDE.md`, que carrega ao trabalhar em `src/`.
 
 ## Armadilhas conhecidas
 
@@ -143,17 +99,14 @@ Todo par de cor em uso passa WCAG AA (verificado numericamente). Ao introduzir c
 - **`BackgroundTasks` do FastAPI não é fila durável**: se o processo morrer entre o 202 e o `finish`, o caso fica preso em `generating`, sem retry automático.
 - `ORIGIN_WHITELIST` vazio bloqueia **tudo** em `form-submit` (`originAllowed` retorna false quando a lista é vazia).
 - **O preço é escolhido pelo navegador, não pelo servidor**: o prazo de 30 minutos vive em `sessionStorage` (`promo_expires_at`, hook `use-promo`). Expirado, a home manda `{"pricing":"full"}` para `create-checkout-session`, que troca `STRIPE_PRICE_ID` (R$ 19,99) por `STRIPE_PRICE_ID_FULL` (R$ 39,99). Isso **não é verificável no servidor** — quem limpar a sessão volta ao preço promocional. É decisão consciente do Klaus; a alternativa seria um prazo global de campanha numa env var, que a Edge poderia conferir contra o próprio relógio. Só o literal `"full"` promove o preço, e só se a variável existir: qualquer outro valor cai no promocional. A faixa usada fica em `metadata.pricing_tier` da sessão Stripe.
-- **Tema escuro implementado** (Ago/2026): `next-themes` montado em `App.tsx` com `attribute="class"`, alternância no masthead (`AlternarTema.tsx`) e um script inline no `index.html` que decide a classe antes da primeira pintura. O bloco `.dark` foi reescrito a partir da paleta — o papel creme do talão vira via carbonada e o creme reaparece como tinta. Quatro tokens novos (`--band`, `--band-deep`, `--band-ink`, `--band-paper`) separam a faixa verde de `--primary`, porque no escuro a faixa continua verde enquanto o botão clareia; `--shadow` faz o mesmo pelas sombras. Todos os pares foram medidos nos dois temas: nenhuma reprovação AA.
 - **O ambiente Python do pipeline não roda a partir do WSL.** `pipeline/.venv` é um venv de **Windows**, e `python3 -m venv` falha aqui porque o Debian não traz `ensurepip`. Contorno que funciona sem tocar no projeto: `pip install --target <dir> -r pipeline/requirements.txt` e rodar com `PYTHONPATH=<dir>`. **Nunca instalar por cima de `pipeline/.venv`** — isso já quebrou o launcher uma vez (03/09/2026).
 - **A Edge não alcança um pipeline que escute no WSL.** O container resolve `host.docker.internal` para o host **Windows**; um uvicorn rodando na distro WSL não está lá, e o dispatch morre com `connection closed before message completed`. Para exercitar o pipeline sem isso, POSTe o payload assinado direto em `/hooks/dispatch`.
 - **`npx supabase db reset` pode falhar no *pull* da imagem** sob WSL (`error getting credentials`, helper do Docker). Se ele abortar no meio, o schema fica derrubado **e o `storage-api` não reaplica as migrations internas dele** — `storage.buckets` perde metade das colunas e a migration do bucket falha com `column "public" of relation "buckets" does not exist`. Não é defeito da migration: reinicie o container do storage. E **nunca silencie a saída de um `db reset`**; foi assim que uma falha passou despercebida.
 - **O banco local não tem histórico de migrations** (`supabase_migrations.schema_migrations` vazia): `npx supabase migration up --local` tenta reaplicar a baseline e falha em `relation "stripe_sessions" already exists`, sem mudar nada. Para aplicar só uma migration nova: `docker exec -i supabase_db_<ref> psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f - < supabase/migrations/<arquivo>.sql`.
 - **A chamada à DeepSeek tem prazo total de 180 s** (`com_prazo_do_modelo` em `pipeline/prompt.py`). Sobrecarregada, a DeepSeek segura a conexão mandando linhas vazias enquanto o pedido espera na fila — e cada byte reinicia o timeout de leitura do httpx; depois de 900 s ela responde **200 sem `choices`**, com o motivo num campo `error` (`texto_da_completion` transforma isso em erro legível). Em 14/10/2026 um caso ficou 15 min em `generating` assim. Estourado o prazo, o caso vai a `failed`.
-- **O antivírus do Windows intercepta o SMTP que sai do Docker Desktop.** O *Mail Shield* do Norton apresentou um certificado próprio (`Norton Web/Mail Shield Root`) a quem saía do contêiner, e o e-mail morreu em `CERTIFICATE_VERIFY_FAILED … self-signed certificate in certificate chain`, com o PDF pronto (15/10/2026). Do WSL o certificado era o da Resend. Conferir de dentro do contêiner: STARTTLS em `smtp.resend.com:587` e olhar o emissor (precisa ser Let's Encrypt). A correção é no antivírus — nunca desligar a verificação de certificado.
-- **No WSL, o `docker build`/`compose --build` falha com `error getting credentials`** (o `~/.docker/config.json` aponta para o `desktop.exe` do Windows). Sem mexer no config do Klaus: `DOCKER_CONFIG=<pasta com um config.json contendo {}>` só no comando.
+- **Docker na máquina do Klaus** — e-mail que morre em `CERTIFICATE_VERIFY_FAILED` (o Norton intercepta o SMTP; o emissor do certificado precisa ser Let's Encrypt) e build que falha com `error getting credentials` no WSL: ver as armadilhas em `deploy/README.md`. **Nunca desligar a verificação de certificado.**
 - **O modelo é `deepseek-flash` com raciocínio DESLIGADO** (`extra_body={"thinking": {"type": "disabled"}}` em `pipeline/prompt.py`). O flash vem com raciocínio **ligado** por padrão, e com `max_tokens=1200` ele gasta tudo pensando: a peça volta **vazia** (medido em 25/09/2026). Resposta vazia ou cortada (`finish_reason == "length"`) lança erro e o caso vai a `failed`, em vez de mandar PDF sem peça ao cliente. O `deepseek-chat` foi aposentado pela DeepSeek em 24/07/2026 — a API o redirecionava para o próprio flash sem raciocínio. Escolha do Klaus "até o OCR" das notificações.
-- **Atualizar o CTB:** salve de novo `https://www.planalto.gov.br/ccivil_03/leis/l9503compilado.htm` como `CTB-compilado_files/l9503compilado.htm`, rode `python ctb_parser.py l9503compilado.htm --out saida` e os 41 testes do parser (precisam de `beautifulsoup4`, `lxml` e `pytest`, fora do venv). O `sha256` novo aparece no log de cada peça (`base legal … ctb_sha256=`). O `.htm` é guardado byte a byte (`-text` no `.gitattributes`); sem isso, o `sha256` do `ctb.json → meta` deixaria de bater com o arquivo versionado. Depois, rode o extrator de enquadramentos de novo: o `test_tabela_enquadramentos` reprova tabela conferida contra outro CTB. Desde 15/10/2026 o `parse_ref` lê "§ único" (antes descartava e caía no caput: "Art. 252, § único", o celular, virava o art. 252).
-- **Atualizar a tabela de enquadramentos:** procure portarias da SENATRAN que alterem o Anexo IV da Portaria 354/2022 depois do `conferido_em` de `enquadramentos/alteracoes.json`; acrescente os códigos lá (com a portaria em `origem`), atualize a data, rode `enquadramentos/enquadramentos_parser.py` e os 23 testes — os totais e as rejeições fixados mudam junto, e cada rejeição nova se confere antes de atualizar o teste (`enquadramentos/README.md`). Hoje: 442 códigos, 427 na lista, 1 rejeitado (6068-5, amparo com outra lei).
+- **Atualizar o CTB ou a tabela de enquadramentos:** roteiro na skill `atualizar-base-legal` (`.claude/skills/atualizar-base-legal/SKILL.md`) — inclui a armadilha do `.htm` guardado byte a byte.
 - **O Express não sobe com `npm run dev --prefix server` no WSL**: `server/node_modules` foi instalado pelo Windows (esbuild `win32-x64`) e o `tsx` morre com `Host version … does not match binary version`. Sem reinstalar nada: `npm run build --prefix server` (tsc, independe de plataforma) e `npm start` de dentro de `server/`.
 - **O Vite no WSL pode não ver edições em `/mnt/c`** e seguir servindo o módulo antigo sem aviso. Se um teste no navegador contradiz o código, confira o que está sendo servido (`curl localhost:8080/src/...`) e reinicie o `npm run dev` — com `CHOKIDAR_USEPOLLING=true` ele passa a ver as edições.
 - **A `ler-notificacao` não guarda a imagem, não grava no banco e não loga campo lido** — só tamanho, tempo, tokens e o código do erro (`ordem.test.ts` confere no fonte). A leitura é sugestão: nada lido vai ao banco sem passar pelo questionário ou pelo formulário. O `deepseek-flash` "corrige" o que lê (leu `AMERICAS` como `AMÉRICAS` numa imagem pequena): por isso placa, nº do auto e números do medidor levam "confira dígito a dígito". Limite em memória de 10 leituras por hora por IP e 300 por instância (o `X-Forwarded-For` pode ser forjado). O PDF usa o build **legado** do pdf.js: o moderno chama APIs sem polyfill (`Map.prototype.getOrInsertComputed`, `Math.sumPrecise`) que faltam em muitos celulares; e no pdf.js 6 quem libera o PDF é a tarefa de carregamento — o documento não tem `destroy()`.

@@ -118,6 +118,21 @@ Detalhe de cada um na entrada de sessão correspondente, ao fim do arquivo.
 - **Dois conjuntos de `.env`** (pendência 13) — decidir o canônico e apagar o outro.
 - **`tests/edge-functions/README.md` desatualizado** — e nenhum dos quatro scripts cobre PDF ou e-mail.
 
+## Sessão de 24/12/2026 — CLAUDE.md enxuto, segunda rodada
+
+- **`CLAUDE.md`:** a seção de testes virou a skill `.claude/skills/rodar-testes/SKILL.md` (o aviso contra `unittest discover` continua na raiz); o item do tema escuro foi para `src/CLAUDE.md`; saíram seis comandos padrão, e as duas armadilhas do Docker já descritas em `deploy/README.md` viraram um ponteiro.
+- Fora do repositório: Claude Code atualizado para a 2.1.358; servidores MCP sem uso desligados neste projeto (religar com `/mcp enable <nome>`; o `playwright` é preciso para testar o site no navegador).
+
+**Arquivos:** `CLAUDE.md`, `src/CLAUDE.md`, `.claude/skills/rodar-testes/SKILL.md`, `PROGRESSO.md`.
+
+## Sessão de 15/12/2026 — Lint zerado e CLAUDE.md enxuto
+
+- **`npm run lint` sem erros** (sobram 7 avisos `react-refresh` nos componentes `ui/` do shadcn): interfaces vazias viraram `type` em `command.tsx` e `textarea.tsx`; `tailwind.config.ts` importa o `tailwindcss-animate` em vez de `require` (o CSS do build ainda traz as animações); a `stripe-webhook` tipa evento e sessão com `Stripe.Event` e `Stripe.Checkout.Session` (todos os eventos tratados são `checkout.session.*`). `npm run radar:test`: 199/199. O `deno check` da webhook acusa 2 erros de tipo que **já existiam** antes desta sessão (ver `PENDENCIAS.md`).
+- **`CLAUDE.md` abaixo do limite de alerta** (43,7k → 39,0k caracteres): a seção "Design system" foi, sem mudança de texto, para `src/CLAUDE.md` (carrega ao trabalhar em `src/`); os roteiros "Atualizar o CTB" e "Atualizar a tabela de enquadramentos" viraram a skill `.claude/skills/atualizar-base-legal/SKILL.md`; a enumeração das migrations saiu (o `ls supabase/migrations` a mostra).
+- Fora do repositório: plugins sem uso desligados e Claude Code atualizado (2.1.332 → 2.1.348); no `.claude/settings.local.json` (versionado), `frontend-design`, `code-review`, `code-simplifier` e `cloudflare` ficaram `false`.
+
+**Arquivos:** `src/components/ui/command.tsx`, `src/components/ui/textarea.tsx`, `tailwind.config.ts`, `supabase/functions/stripe-webhook/index.ts`, `CLAUDE.md`, `src/CLAUDE.md`, `.claude/skills/atualizar-base-legal/SKILL.md`, `.claude/settings.local.json`, `PENDENCIAS.md`, `PROGRESSO.md`.
+
 ## Sessão de 29/11/2026 — Deploy do enquadramento por lista: já estava feito
 
 - **O projeto da nuvem estava pausado** (`INACTIVE`, um mês sem uso no plano gratuito); reativado pelo MCP da Supabase, voltou a `ACTIVE_HEALTHY` em ~5 min.

@@ -8,7 +8,7 @@ Lista bruta do que ainda está em aberto. O contexto de cada item está no `PROG
 - `#N` é o número estável da pendência em `PROGRESSO.md › Pendências e decisões em aberto`. Item sem número não tem entrada lá.
 - Sem explicação aqui: uma linha por item.
 
-*Atualizado em 2026-11-29.*
+*Atualizado em 2026-12-15.*
 
 ---
 
@@ -123,4 +123,5 @@ Decisões jurídicas do Klaus primeiro; o pipeline só chega ao cliente depois d
 - *Menores da revisão final do enquadramento por lista:* as setas não rolam a lista (falta `scrollIntoView` na opção ativa); o rótulo do cartão "Escolhido" não fica associado ao botão "Trocar"; falha passageira da lista zera o código e o rascunho o perde (o amparo canônico continua enquadrando); amparo de caput ("Art. 218") com código do mesmo artigo descarta o código mais específico; o extrator não exige consumir a linha inteira (`fullmatch`) e o teste das 439 linhas usa o mesmo regex de `linhas()`; o `CLAUDE.md` ainda diz "`EXTRAS_POR_ARTIGO`, hoje só o art. 61 no 218" antes de citar o 163. → Sessão de 15–17/10/2026 (enquadramento por lista)
 - **Branch `chore/limpeza-dependencias`** não mergeada. → Sessão de 20/09/2026
 - **`tests/edge-functions/README.md` desatualizado**; nenhum script cobre PDF ou e-mail; sem suíte automatizada do fluxo. → Próximos passos › Fora do caminho crítico
-- **`npm run lint`: 7 erros cosméticos** (`any` no `stripe-webhook`, `require()` no `tailwind.config.ts`, interface vazia no `textarea.tsx`). → Sessão de 31/08/2026
+- **`deno check` da `stripe-webhook`: 2 erros de tipo antigos** — `apiVersion: "2023-08-16"` contra os tipos do `stripe@12.16.0` (que só aceitam `2022-11-15`) e o `Uint8Array` passado ao `constructEventAsync`. A função roda; só a checagem reclama. → Sessão de 15/12/2026
+- *Menor:* `.claude/settings.local.json` está versionado apesar do `.gitignore` (e o `.claude/settings.json`, ignorado) — `git rm --cached` se não for de propósito. → Sessão de 15/12/2026
