@@ -108,7 +108,9 @@ REGRA_LOCAL = (
 )
 # Escolhida pelo código a partir de `cliente_conduzia`, que nunca vai ao modelo:
 # dado que o modelo vê, ele tende a usar (24/09/2026). Sem resposta (casos
-# anteriores ao campo), vale o "não" — o lado seguro.
+# anteriores ao campo), vale o "não" — o lado seguro. O fato que só o condutor viveu
+# entra sem identificá-lo (decisão do Klaus, 24/12/2026): só proibir não bastava, a
+# REGRA_RELATO vencia e a peça dizia "dirigido por seu filho".
 REGRA_CONDUTOR_SIM = (
     " Se o relato disser expressamente que o autuado conduzia o veículo, você pode repetir "
     "isso como afirmação dele; não o afirme por conta própria nem o deduza de outros fatos, e "
@@ -116,8 +118,16 @@ REGRA_CONDUTOR_SIM = (
 )
 REGRA_CONDUTOR_NAO = (
     " Não atribua a direção do veículo ao autuado nem a qualquer outra pessoa, mesmo que o "
-    "relato pareça dizer quem dirigia; não chame o autuado de condutor: refira-se ao veículo "
-    "e ao autuado."
+    "relato diga quem dirigia: não escreva o nome, o parentesco nem a relação dessa pessoa com "
+    "o autuado, e não diga que o autuado não dirigia nem onde ele estava. Esta regra "
+    "prevalece sobre a de narrar o relato. O que o relato contar que essa pessoa viu, fez ou disse continua nos fatos, sem "
+    "identificá-la: comece por \"Segundo quem conduzia o veículo, \". Use essa expressão só "
+    "quando o relato atribuir o fato a quem dirigia. O que o próprio autuado diz ter visto "
+    "(\"eu vi\") entra como \"O autuado afirma ter visto \", mesmo que outra pessoa dirigisse. "
+    "Deslocamento contado em primeira pessoa (\"eu estava indo\", \"eu levava\") entra pelo "
+    "veículo, nunca pelo autuado: \"o veículo era utilizado para \". Não diga que o autuado "
+    "passava, seguia ou levava alguém; não chame o autuado de condutor: refira-se ao veículo e "
+    "ao autuado."
 )
 
 # As marcas inteiras, com ou sem os sinais e sem distinguir maiúsculas, e depois três

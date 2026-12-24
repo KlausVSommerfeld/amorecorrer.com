@@ -165,6 +165,27 @@ class TestRevisaoFinal(unittest.TestCase):
     def recusas(self, texto, base=None):
         return [(r.trecho, r.motivo) for r in conferir_citacoes(texto, base or self.base, self.c).recusas]
 
+    def test_do_codigo_sem_nome_e_o_ctb(self):
+        # 24/12/2026 (CASO_571a063f): "do Código." gastou a única refação do caso.
+        for texto in ("O limite cuja superação caracteriza a infração do art. 218 do Código.",
+                      "O art. 281, § 1º, I, do Código determina o arquivamento.",
+                      "Nos termos do art. 90 do Código, não se aplicam as sanções.",
+                      "O art. 280 do Código (requisitos do auto) foi descumprido."):
+            with self.subTest(texto=texto):
+                self.assertEqual(self.recusas(texto), [])
+
+    def test_do_codigo_sem_nome_ainda_confere_o_artigo(self):
+        self.assertEqual(self.recusas("Aplica-se o art. 165 do Código."),
+                         [("art. 165", "não consta da base normativa fornecida")])
+
+    def test_codigo_com_nome_de_outra_norma_continua_recusado(self):
+        for nome in ("Código Penal", "código penal", "Código Civil", "Código de Processo Civil",
+                     "Código de Defesa do Consumidor", "código do consumidor", "Código Tributário Nacional",
+                     "Código Eleitoral", "código eleitoral"):
+            with self.subTest(nome=nome):
+                motivos = [m for _, m in self.recusas(f"Aplica-se o art. 90 do {nome} ao caso.")]
+                self.assertEqual(motivos, ["norma fora do CTB"])
+
     def test_palavras_comuns_do_cliente_nao_sao_norma(self):
         for texto in ("A autuada reside na Rua da Constituição, 45.",
                       "A fotografia do radar tem baixa resolução e não identifica a placa.",

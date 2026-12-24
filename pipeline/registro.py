@@ -65,6 +65,7 @@ class Registro:
             "inciso_da_conta": self.inciso_da_conta,
             "advertencia": self.advertencia,
             "frases_do_cliente_removidas": self.peca.frases_do_cliente_removidas if self.peca else None,
+            "frases_do_condutor_removidas": self.peca.frases_do_condutor_removidas if self.peca else None,
             "pedido_do_modelo_removido": self.peca.pedido_do_modelo_removido if self.peca else None,
         }
 

@@ -24,6 +24,7 @@ import html
 import re
 from datetime import date
 from dataclasses import dataclass
+from collections.abc import Callable
 from typing import Any
 
 from prompt import RespostaDoModeloInvalida
@@ -115,18 +116,60 @@ def _fala_de_quem_pediu(texto: str) -> bool:
     return bool(_PALAVRA_CLIENTE.search(texto) or _FALA_DO_RELATO.search(texto))
 
 
+# Frase que diz QUEM dirigia, quando o cliente não respondeu que era ele (24/12/2026:
+# "o veículo era dirigido por seu filho"). É a última rede: a regra do prompt manda
+# contar o fato com "Segundo quem conduzia o veículo", que fica.
+_PESSOA = (
+    r"(?:filh[oa]|espos[oa]|marido|mulher|companheir[oa]|c[ôo]njuge|namorad[oa]|noiv[oa]|pai|mãe"
+    r"|irmão|irmã|sobrinh[oa]|net[oa]|genro|nora|cunhad[oa]|sogr[oa]|prim[oa]|ti[oa]|av[ôó]"
+    r"|entead[oa]|padrasto|madrasta|parente|familiar|amig[oa]|vizinh[oa]|coleg[ao]|empregad[oa]"
+    r"|funcionári[oa]|autuad[oa]|recorrente|requerente)"
+)
+_DIRIGIA = (
+    r"(?:dirigia|dirigiu|conduzia|conduziu|guiava|guiou"
+    r"|(?:estava|encontrava-se|ia)\s+(?:ao\s+volante|na\s+direção|dirigindo|conduzindo)"
+    r"|era\s+(?:o|a|quem)\s+(?:condutora?|motorista|dirigia|conduzia))\b"
+)
+_QUEM_DIRIGIA = re.compile(
+    # "o filho do autuado conduzia"; "o autuado não conduzia" fica.
+    rf"\b{_PESSOA}(?:\s+(?!(?:não|nunca|nem|jamais|que|quem)\b)[\wÀ-ÿ]+){{0,3}}?\s+{_DIRIGIA}"
+    # "dirigido por seu filho", "conduzido por João"; "conduzido por via sem placa" fica.
+    r"|\b(?:dirigid|conduzid|guiad)[oa](?:,[^,.]{1,30},)?\s+(?:por|pel[oa])\s+"
+    rf"(?:(?:o|a|um|uma)\s+)?(?:(?:seu|sua)\s+)?(?:{_PESSOA}\b"
+    r"|(?-i:(?!Av|Rua|Rod|Estr|Via)[A-ZÀ-Ý][a-zà-ÿ]+))"
+    # "quem dirigia era o seu irmão", "o condutor era filho do autuado".
+    r"|\b(?:quem|condutora?|motorista)(?:\s+[\wÀ-ÿ]+){0,5}?\s+era\s+"
+    rf"(?:(?:o|a|um|uma)\s+)?(?:(?:seu|sua)\s+)?{_PESSOA}\b"
+    # "emprestou o veículo a João", "o veículo foi emprestado a seu vizinho".
+    r"|\bemprest(?:ou|ara)\s+(?:o|seu)\s+(?:veículo|carro|automóvel)\b"
+    r"|\b(?:veículo|carro|automóvel)\s+(?:foi|fora|estava|havia\s+sido)\s+emprestado\b",
+    re.IGNORECASE,
+)
+
+
 def remover_frases_do_cliente(paragrafos: list[str]) -> tuple[list[str], int]:
-    """Tira toda frase que fale do "cliente" ou do próprio relato; parágrafo que
-    fique vazio sai inteiro. Parágrafo sem nenhuma delas fica byte a byte igual.
-    Devolve (parágrafos, frases tiradas)."""
+    """Tira toda frase que fale do "cliente" ou do próprio relato."""
+    return _remover_frases(paragrafos, _fala_de_quem_pediu)
+
+
+def remover_frases_de_quem_dirigia(paragrafos: list[str]) -> tuple[list[str], int]:
+    """Tira toda frase que identifique quem dirigia o veículo."""
+    return _remover_frases(paragrafos, lambda t: bool(_QUEM_DIRIGIA.search(t)))
+
+
+def _remover_frases(
+    paragrafos: list[str], proibida: Callable[[str], bool]
+) -> tuple[list[str], int]:
+    """Parágrafo que fique vazio sai inteiro; sem nenhuma frase proibida, fica byte
+    a byte igual. Devolve (parágrafos, frases tiradas)."""
     saida: list[str] = []
     removidas = 0
     for paragrafo in paragrafos:
-        if not _fala_de_quem_pediu(paragrafo):
+        if not proibida(paragrafo):
             saida.append(paragrafo)
             continue
         frases = _frases(paragrafo)
-        ficam = [f for f in frases if not _fala_de_quem_pediu(f)]
+        ficam = [f for f in frases if not proibida(f)]
         removidas += len(frases) - len(ficam)
         if ficam:
             saida.append(" ".join(f.strip() for f in ficam))
@@ -650,6 +693,7 @@ class Peca:
     titulo_documento: str
     pedido_do_modelo_removido: bool
     frases_do_cliente_removidas: int = 0
+    frases_do_condutor_removidas: int = 0
 
 
 def montar_peca(
@@ -663,9 +707,13 @@ def montar_peca(
     secoes_cruas, removido = separar_secoes(rascunho, _txt(case, "nome"))
     limpas: list[tuple[str, tuple[str, ...]]] = []
     frases_removidas = 0
+    do_condutor = 0
     for nome, paragrafos in secoes_cruas:
         ficam, n = remover_frases_do_cliente(list(paragrafos))
         frases_removidas += n
+        if case.get("cliente_conduzia") is not True:
+            ficam, n = remover_frases_de_quem_dirigia(ficam)
+            do_condutor += n
         if ficam:
             limpas.append((nome, tuple(ficam)))
     if not limpas:
@@ -685,6 +733,7 @@ def montar_peca(
         titulo_documento=titulo_documento(case),
         pedido_do_modelo_removido=removido,
         frases_do_cliente_removidas=frases_removidas,
+        frases_do_condutor_removidas=do_condutor,
     )
 
 

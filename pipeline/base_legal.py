@@ -44,9 +44,16 @@ _UM_NUMERO = re.compile(r"(\d+)[ \t]*[º°]?(?:-([A-Za-z])\b)?")
 # "art. 5º da Lei nº …" não é remissão ao CTB. Mas "do Código de Trânsito" e
 # "da Lei nº 9.503" SÃO o CTB: pular esses deixaria "art. 999 do Código de
 # Trânsito" sem conferência.
+# "do Código" sozinho, sem nome a seguir, é o CTB: "a infração do art. 218 do Código."
+# era recusada e gastava a única refação do caso (24/12/2026). Nome é palavra com
+# maiúscula ("Código Penal"), "de"/"do" ("Código de Processo") ou um dos usuais.
+_NOME_DE_OUTRO_CODIGO = (
+    r"(?=\s+(?:(?-i:[A-ZÀ-Ý])|d[eoa]s?\s|penal\b|civil\b|eleitoral\b|tribut|comercial\b|florestal\b))"
+    r"(?!\s+de\s+tr[âa]nsito)"
+)
 OUTRA_NORMA_A_SEGUIR = re.compile(
     r"^[^.;]{0,40}?\b(da|do)\s+"
-    r"(lei(?!\s+(?:n[º°o.]*\s*)?9\.?503)|decreto|c[óo]digo(?!\s+de\s+tr[âa]nsito)|constitui[çc][ãa]o)",
+    r"(lei(?!\s+(?:n[º°o.]*\s*)?9\.?503)|decreto|c[óo]digo" + _NOME_DE_OUTRO_CODIGO + r"|constitui[çc][ãa]o)",
     re.I,
 )
 

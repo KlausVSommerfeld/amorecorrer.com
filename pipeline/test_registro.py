@@ -64,7 +64,8 @@ class TestRegistro(unittest.TestCase):
         self.assertEqual(d["base_legal"]["artigos"], sorted(d["base_legal"]["artigos"]))
         self.assertEqual(d["decisoes"], {
             "situacao_velocidade": "desclassificacao", "inciso_da_conta": "I", "advertencia": True,
-            "frases_do_cliente_removidas": 0, "pedido_do_modelo_removido": False})
+            "frases_do_cliente_removidas": 0, "frases_do_condutor_removidas": 0,
+            "pedido_do_modelo_removido": False})
         self.assertEqual(d["peca"]["secoes"][0][1], ["O veículo foi autuado."])
         self.assertEqual(d["pdf"], {"sha256": "abc", "caminho": "CASO_x/k.pdf"})
 

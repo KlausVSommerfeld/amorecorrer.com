@@ -358,10 +358,11 @@ async def run_dispatch_pipeline(body_text: str) -> None:
             registro.peca = peca
             log.info(
                 "peca case_id=%s secoes=%d pedido_itens=%d advertencia=%s "
-                "pedido_do_modelo_removido=%s frases_do_cliente_removidas=%d",
+                "pedido_do_modelo_removido=%s frases_do_cliente_removidas=%d "
+                "frases_do_condutor_removidas=%d",
                 payload.case_id, len(peca.secoes), len(peca.pedido),
                 "sim" if advertencia else "nao", "sim" if peca.pedido_do_modelo_removido else "nao",
-                peca.frases_do_cliente_removidas,
+                peca.frases_do_cliente_removidas, peca.frases_do_condutor_removidas,
             )
             pdf_bytes = gerar_pdf(peca)
             sha256_hex = hashlib.sha256(pdf_bytes).hexdigest()

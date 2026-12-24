@@ -12,6 +12,7 @@ from peca import (
     AVISO_INDICACAO_CONDUTOR,
     Peca,
     remover_frases_do_cliente,
+    remover_frases_de_quem_dirigia,
     montar_peca,
     remover_pedido,
     separar_secoes,
@@ -483,6 +484,55 @@ class TestCorpoDoEmail(unittest.TestCase):
                 self.assertIn(trecho, AVISO_INDICACAO_CONDUTOR)
         self.assertNotIn("*", AVISO_INDICACAO_CONDUTOR)
         self.assertNotIn("contran", AVISO_INDICACAO_CONDUTOR.lower())
+
+
+class TestRemoverFrasesDeQuemDirigia(unittest.TestCase):
+    def test_frase_que_identifica_quem_dirigia_sai(self):
+        for frase in (
+            # CASO_571a063f, 24/12/2026.
+            "O autuado relata que o veículo era dirigido por seu filho e que este lhe disse que a "
+            "placa de velocidade estava encoberta por uma árvore.",
+            "O filho do autuado conduzia o veículo.",
+            "Na ocasião, sua esposa estava na direção do veículo.",
+            "Quem dirigia era o seu irmão.",
+            "O veículo era conduzido, na ocasião, por um amigo do autuado.",
+            "O veículo foi conduzido por João, a quem fora emprestado.",
+            "O autuado conduzia o veículo com cautela.",
+            "O recorrente estava ao volante.",
+            "O veículo era dirigido pelo autuado.",
+            "O condutor era filho do autuado.",
+            # Rodada real de 24/12/2026, com a regra antiga.
+            "Segundo o relato do autuado, quem estava com o carro era sua esposa.",
+            "A autuada relata que emprestou o veículo a João, seu vizinho.",
+            "O veículo foi emprestado a seu vizinho, João.",
+        ):
+            with self.subTest(frase=frase):
+                pars, n = remover_frases_de_quem_dirigia([f"O auto é irregular. {frase} A placa é ilegível."])
+                self.assertEqual((pars, n), (["O auto é irregular. A placa é ilegível."], 1))
+
+    def test_fato_sem_identificar_ninguem_fica(self):
+        for frase in (
+            "Segundo quem conduzia o veículo, a placa de velocidade estava encoberta por uma árvore.",
+            "Segundo quem conduzia o veículo, levava-se o filho do autuado ao hospital.",
+            "O veículo era conduzido por via sem sinalização.",
+            "O veículo foi conduzido por aproximadamente 2 km.",
+            "O auto não identifica quem conduzia o veículo.",
+            "O autuado não conduzia acima do limite segundo o próprio auto.",
+            "Caso o autuado conduzisse o veículo, haveria abordagem.",
+            "O art. 257 do CTB trata da responsabilidade do condutor e do proprietário.",
+        ):
+            with self.subTest(frase=frase):
+                self.assertEqual(remover_frases_de_quem_dirigia([frase]), ([frase], 0))
+
+    def test_montar_peca_aplica_so_sem_a_resposta_sim(self):
+        rascunho = ("DOS FATOS\n\nO veículo foi autuado. O autuado conduzia o veículo.\n\n"
+                    "DOS FUNDAMENTOS\n\nO art. 280 do CTB exige requisitos.")
+        for conduzia, texto, n in ((False, "O veículo foi autuado.", 1), (None, "O veículo foi autuado.", 1),
+                                   (True, "O veículo foi autuado. O autuado conduzia o veículo.", 0)):
+            with self.subTest(conduzia=conduzia):
+                p = montar_peca(rascunho, dict(CASO, cliente_conduzia=conduzia))
+                self.assertEqual(p.secoes[0][1], (texto,))
+                self.assertEqual(p.frases_do_condutor_removidas, n)
 
 
 class TestResumoDoCliente(unittest.TestCase):

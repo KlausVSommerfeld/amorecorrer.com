@@ -118,6 +118,16 @@ Detalhe de cada um na entrada de sessão correspondente, ao fim do arquivo.
 - **Dois conjuntos de `.env`** (pendência 13) — decidir o canônico e apagar o outro.
 - **`tests/edge-functions/README.md` desatualizado** — e nenhum dos quatro scripts cobre PDF ou e-mail.
 
+## Sessão de 24/12/2026 (correção) — Quem dirigia e "art. 218 do Código" (branch `feat/ocr-notificacao`)
+
+Os dois defeitos que o registro de auditoria mostrou no `CASO_571a063f…`.
+
+- **"Dirigido por seu filho".** A regra que proibia dizer quem dirigia perdia para a que manda narrar o relato. Decisão do Klaus: o fato contado por quem dirigia entra sem identificar a pessoa ("Segundo quem conduzia o veículo, a placa estava encoberta"). A `REGRA_CONDUTOR_NAO` diz isso e declara que prevalece. Rede em código: `remover_frases_de_quem_dirigia`, em `peca.py`, só sem a resposta "sim".
+- **"do Código" sozinho é o CTB.** A `OUTRA_NORMA_A_SEGUIR` só recusa quando vem o nome de outro código (Penal, Civil, de Processo…). As bases normativas dos arts. 162 a 255 saíram idênticas às de antes.
+- **Rodadas reais no DeepSeek, com dados fictícios:** com a regra antiga, o modelo identificou o filho, a esposa ou o vizinho em 9 de 9 peças. Com a regra final, em 70 peças de 7 relatos, nenhuma identificou alguém nem disse que o autuado dirigia, e nenhuma precisou de refação. Uma versão intermediária piorou ("o autuado afirma que estava levando sua mãe") e foi descartada.
+- **Limite conhecido:** o que um passageiro viu sai como "segundo quem conduzia o veículo" (`PENDENCIAS.md › A peça`).
+- **Testes:** 299 no pipeline. Contêiner do pipeline reconstruído.
+
 ## Sessão de 24/12/2026 — Registro de auditoria da peça (branch `feat/ocr-notificacao`)
 
 - **Por quê:** o rascunho da IA e as instruções que ela recebeu se perdiam; sem eles não dava para saber se um erro (como o "seu filho dirigia") veio do modelo ou do código. Pedido do Klaus antes de corrigir esse erro.

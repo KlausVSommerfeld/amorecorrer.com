@@ -408,8 +408,18 @@ class TestRegrasDoRelato(unittest.TestCase):
 
     def test_textos_do_condutor(self):
         self.assertIn("não o afirme por conta própria", REGRA_CONDUTOR_SIM)
-        self.assertIn("nem a qualquer outra pessoa", REGRA_CONDUTOR_NAO)
-        self.assertIn("mesmo que o relato pareça dizer quem dirigia", REGRA_CONDUTOR_NAO)
+        self.assertIn("mesmo que o relato diga quem dirigia", REGRA_CONDUTOR_NAO)
+        # 24/12/2026 (CASO_571a063f): "dirigido por seu filho" nos dois rascunhos. A regra
+        # do relato mandava narrar; esta precisa vencer e ensinar como narrar.
+        for trecho in ("prevalece sobre a de narrar o relato", "parentesco",
+                       '"Segundo quem conduzia o veículo, "', "só quando o relato",
+                       "nem onde ele estava", '"O autuado afirma ter visto "',
+                       # Rodada de 24/12/2026: sem isto, "eu estava levando minha mãe" virou
+                       # "o autuado afirma que estava levando sua mãe" — ele, ao volante.
+                       "entra pelo veículo, nunca pelo autuado"):
+            with self.subTest(trecho=trecho):
+                self.assertIn(trecho, REGRA_CONDUTOR_NAO)
+                self.assertNotIn(trecho, REGRA_CONDUTOR_SIM)
         # Rodada real de 05/10/2026: "O condutor relata…" com a resposta "não", e
         # "afirma que conduzia" deduzido de um relato que se dizia falso.
         self.assertIn("não chame o autuado de condutor", REGRA_CONDUTOR_NAO)
