@@ -124,7 +124,9 @@ Detalhe de cada um na entrada de sessão correspondente, ao fim do arquivo.
 - **O que entrou:** `pipeline/registro.py` monta um JSON por caso, e o worker o grava ao lado do PDF no `generated-recursos`, também quando o caso falha depois de lido. Falha ao gravá-lo só vira aviso no log. Sem migration e sem mudança no Express.
 - **Cliente:** não recebe o JSON (poderia ser protocolado junto, com o relato cru e os rascunhos recusados); o e-mail ganhou o bloco "O que você nos informou". Decisão do Klaus.
 - **Primeiros testes do `worker.py`** (`test_worker_registro.py`), sem rede, banco ou e-mail. Suíte do pipeline: 293 testes.
-- **Ficou em aberto:** o teste real, o prazo de guarda e o texto de privacidade (`PENDENCIAS.md › Registro de auditoria`).
+- **Teste real feito em 24/12/2026** (`CASO_571a063f…`, sandbox do Stripe, OK do formulário ao e-mail): PDF e JSON lado a lado no bucket, hash do PDF igual no JSON e no banco, nenhum segredo no JSON, e-mail recebido pelo Klaus. O Norton não intercepta mais o SMTP do contêiner (certificado da Let's Encrypt). Antes, o projeto da nuvem estava pausado de novo (`INACTIVE`) e foi reativado; os contêineres foram reconstruídos.
+- **O registro já explicou dois defeitos:** a frase "dirigido por seu filho" vem do modelo, nos dois rascunhos, apesar da regra nas instruções; e a conferência recusou "art. 218 do Código." por engano, gastando a única refação (`PENDENCIAS.md › A peça`).
+- **Ficou em aberto:** o prazo de guarda e o texto de privacidade (`PENDENCIAS.md › Registro de auditoria`).
 
 **Arquivos:** `pipeline/registro.py`, `pipeline/worker.py`, `pipeline/conferencia.py`, `pipeline/peca.py` e os testes deles; `CLAUDE.md`, `PENDENCIAS.md`, `PROGRESSO.md`, `.claude/skills/rodar-testes/SKILL.md`; spec e plano de 2026-12-24.
 
