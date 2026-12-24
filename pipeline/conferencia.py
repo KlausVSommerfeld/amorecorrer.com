@@ -150,10 +150,20 @@ async def gerar_com_conferencia(
     gerar: Callable[[list[dict[str, str]] | None], Awaitable[str]],
     base: BaseLegal,
     c: Ctb,
+    ao_conferir: Callable[[str, list[Recusa]], None] | None = None,
 ) -> tuple[str, Resultado, list[Recusa]]:
-    """Gera, confere e refaz UMA vez. Devolve (peça, resultado final, recusas da 1ª)."""
+    """Gera, confere e refaz UMA vez. Devolve (peça, resultado final, recusas da 1ª).
+    `ao_conferir` recebe cada rascunho com as recusas dele, inclusive o que leva
+    ao erro: é o que o registro de auditoria guarda."""
+
+    def conferir(rascunho: str) -> Resultado:
+        res = conferir_citacoes(rascunho, base, c)
+        if ao_conferir:
+            ao_conferir(rascunho, res.recusas)
+        return res
+
     peca = await gerar(None)
-    primeiro = conferir_citacoes(peca, base, c)
+    primeiro = conferir(peca)
     if not primeiro.recusas:
         return peca, primeiro, []
     historico = [
@@ -161,7 +171,7 @@ async def gerar_com_conferencia(
         {"role": "user", "content": pedido_de_correcao(primeiro.recusas)},
     ]
     segunda = await gerar(historico)
-    resultado = conferir_citacoes(segunda, base, c)
+    resultado = conferir(segunda)
     if resultado.recusas:
         raise CitacaoForaDaBase(resultado.recusas)
     return segunda, resultado, primeiro.recusas

@@ -129,6 +129,29 @@ class TestRefazer(unittest.TestCase):
         self.assertIn("Código Penal", str(ctx.exception))
         self.assertEqual(ctx.exception.recusas[0].motivo, "norma fora do CTB")
 
+    def test_ao_conferir_recebe_os_dois_rascunhos_mesmo_na_recusa_final(self):
+        ruim = PECA_BOA.replace("Nestes termos", "Aplica-se o art. 24 do Código Penal. Nestes termos")
+        vistos = []
+
+        async def gerar(historico):
+            return ruim
+
+        with self.assertRaises(CitacaoForaDaBase):
+            asyncio.run(gerar_com_conferencia(
+                gerar, self.base, self.c, ao_conferir=lambda r, rec: vistos.append((r, len(rec)))))
+        self.assertEqual(vistos, [(ruim, 1), (ruim, 1)])
+
+    def test_ao_conferir_na_peca_aceita_vem_sem_recusas(self):
+        vistos = []
+
+        async def gerar(historico):
+            return PECA_BOA
+
+        asyncio.run(gerar_com_conferencia(
+            gerar, self.base, self.c, ao_conferir=lambda r, rec: vistos.append((r, rec))))
+        self.assertEqual(vistos, [(PECA_BOA, [])])
+
+
 class TestRevisaoFinal(unittest.TestCase):
     """Achados da revisão final (29/09/2026): cada falso positivo gasta o único
     refazer e pode mandar um caso pago para failed; cada falso negativo deixa
