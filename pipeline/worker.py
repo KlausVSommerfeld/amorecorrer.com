@@ -1,4 +1,4 @@
-"""Async pipeline: load case → DeepSeek draft → PDF → Storage → generated_documents → email → dispatch/finish."""
+"""Async pipeline: load case → DeepSeek draft → PDF + registro → Storage → generated_documents → email → dispatch/finish."""
 
 from __future__ import annotations
 
@@ -32,6 +32,7 @@ from prompt import (
     system_prompt,
     texto_da_completion,
 )
+from registro import Registro
 from verificacao import bloco_verificacao
 from tentativas import com_novas_tentativas
 
@@ -191,7 +192,7 @@ async def send_email_pdf(
     return msg_id
 
 
-def upload_pdf_to_storage(pdf_bytes: bytes, storage_path: str) -> None:
+def upload_to_storage(conteudo: bytes, storage_path: str, content_type: str) -> None:
     if not settings.supabase_url or not settings.supabase_service_role_key:
         raise RuntimeError(
             "SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required for Storage upload"
@@ -200,9 +201,28 @@ def upload_pdf_to_storage(pdf_bytes: bytes, storage_path: str) -> None:
     bucket = settings.storage_bucket
     supa.storage.from_(bucket).upload(
         storage_path,
-        pdf_bytes,
-        file_options={"content-type": "application/pdf", "x-upsert": "true"},
+        conteudo,
+        file_options={"content-type": content_type, "x-upsert": "true"},
     )
+
+
+def gravar_registro(
+    registro: Registro, storage_path: str, erro: BaseException | None = None
+) -> None:
+    """Registro de auditoria (spec 2026-12-24). Nunca derruba a entrega: o cliente
+    pagou pela peça, não pelo registro. O log leva só o tipo do erro, porque a
+    mensagem pode trazer dado do cliente."""
+    try:
+        upload_to_storage(registro.para_json(erro), storage_path, "application/json")
+        log.info(
+            "registro de auditoria case_id=%s resultado=%s path=%s",
+            registro.case_id, "falhou" if erro else "peca_gerada", storage_path,
+        )
+    except Exception as e:
+        log.warning(
+            "registro de auditoria não gravado case_id=%s erro=%s",
+            registro.case_id, type(e).__name__,
+        )
 
 
 async def run_dispatch_pipeline(body_text: str) -> None:
@@ -213,6 +233,12 @@ async def run_dispatch_pipeline(body_text: str) -> None:
 
     payload = DispatchPayload.model_validate(json.loads(body_text))
     dk = payload.dispatch_key
+    safe_key = re.sub(r"[^a-zA-Z0-9._-]", "_", dk)[:120]
+    storage_path = f"{payload.case_id}/{safe_key}.pdf"
+    registro_path = f"{payload.case_id}/{safe_key}.json"
+    registro: Registro | None = None
+    # Depois de tentado, o registro do sucesso não é sobrescrito por uma falha posterior.
+    registro_tentado = False
 
     async with httpx.AsyncClient() as client:
         try:
@@ -240,6 +266,13 @@ async def run_dispatch_pipeline(body_text: str) -> None:
                 else:
                     log.info("already completed / sent — skip dispatch_key=%s", dk)
                 return
+
+            registro = Registro(
+                case_id=payload.case_id,
+                dispatch_key=dk,
+                case=case,
+                modelo=settings.deepseek_model if settings.deepseek_api_key else None,
+            )
 
             official_email = (case.get("email") or "").strip().lower()
             if not official_email:
@@ -269,6 +302,10 @@ async def run_dispatch_pipeline(body_text: str) -> None:
                 # O pedido cita o art. 267: ele entra na base (spec 2026-10-02, §4.3).
                 base = montar_base(ctb, case.get("amparo_legal"), artigos_do_pedido=("267",),
                                    codigo_enquadramento=codigo_do_caso, tabela=tabela)
+            registro.base = base
+            registro.situacao_velocidade = bloco_vel.situacao if bloco_vel else None
+            registro.inciso_da_conta = inciso
+            registro.advertencia = advertencia
             log.info(
                 "base legal case_id=%s ctb_sha256=%s obtido_em=%s enquadramento=%s codigo=%s artigos=%s",
                 payload.case_id, base.sha256[:12], base.obtido_em,
@@ -294,12 +331,15 @@ async def run_dispatch_pipeline(body_text: str) -> None:
                 sem_enquadramento=base.enquadramento is None,
                 cliente_conduzia=conduzia if isinstance(conduzia, bool) else None,
             )
+            registro.sistema, registro.usuario = sistema, usuario
 
             async def gerar(historico: list[dict[str, str]] | None) -> str:
                 return await call_deepseek(usuario, sistema, historico)
 
             # Citação fora da base: refaz uma vez; de novo → CitacaoForaDaBase → failed.
-            draft, conferido, recusas_1a = await gerar_com_conferencia(gerar, base, ctb)
+            draft, conferido, recusas_1a = await gerar_com_conferencia(
+                gerar, base, ctb, ao_conferir=registro.anotar_tentativa
+            )
             if recusas_1a:
                 log.warning(
                     "peça refeita case_id=%s recusas=%s",
@@ -315,6 +355,7 @@ async def run_dispatch_pipeline(body_text: str) -> None:
                 draft, case, bloco_vel.situacao if bloco_vel else None, inciso, advertencia,
                 codigo_da_infracao=base.codigo,
             )
+            registro.peca = peca
             log.info(
                 "peca case_id=%s secoes=%d pedido_itens=%d advertencia=%s "
                 "pedido_do_modelo_removido=%s frases_do_cliente_removidas=%d",
@@ -325,11 +366,12 @@ async def run_dispatch_pipeline(body_text: str) -> None:
             pdf_bytes = gerar_pdf(peca)
             sha256_hex = hashlib.sha256(pdf_bytes).hexdigest()
 
-            safe_key = re.sub(r"[^a-zA-Z0-9._-]", "_", dk)[:120]
-            storage_path = f"{payload.case_id}/{safe_key}.pdf"
             bucket = settings.storage_bucket
 
-            upload_pdf_to_storage(pdf_bytes, storage_path)
+            upload_to_storage(pdf_bytes, storage_path, "application/pdf")
+            registro.pdf_sha256, registro.pdf_caminho = sha256_hex, storage_path
+            registro_tentado = True
+            gravar_registro(registro, registro_path)
 
             await post_signed_internal(
                 client,
@@ -415,6 +457,8 @@ async def run_dispatch_pipeline(body_text: str) -> None:
 
         except Exception as e:
             log.exception("pipeline failed dispatch_key=%s", dk)
+            if registro and not registro_tentado:
+                gravar_registro(registro, registro_path, erro=e)
             try:
                 await notify_finish(
                     client,

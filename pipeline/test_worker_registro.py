@@ -1,0 +1,253 @@
+"""Testes do registro de auditoria no worker. Rodar de dentro de pipeline/:
+
+    python3 -m unittest test_worker_registro -v
+
+O worker é importado com dublês no lugar dos pacotes de rede e do `config`
+(que leria o `.env` real): nenhum teste toca rede, banco ou e-mail.
+
+Nunca `unittest discover`: test_resend_smtp.py manda e-mail real ao ser importado.
+"""
+
+import asyncio
+import hashlib
+import json
+import sys
+import types
+import unittest
+from pathlib import Path
+from unittest import mock
+
+# Importados antes dos dublês: as exceções comparadas aqui são as mesmas do worker.
+import conferencia  # noqa: F401
+import peca
+import prompt
+import registro  # noqa: F401
+
+RAIZ = Path(__file__).resolve().parent.parent
+PDF = b"%PDF"
+CASO_ID = "CASO_00000000-0000-0000-0000-000000000001"
+CHAVE = "chave-1"
+BASE = f"{CASO_ID}/{CHAVE}"
+
+CASE = {
+    "case_id": CASO_ID,
+    "email": "cliente@example.com",
+    "nome": "Mariana Souza Lima",
+    "cpf": "52998224725",
+    "especie_documento": peca.DEFESA_PREVIA,
+    "numero_auto": "E123456",
+    "amparo_legal": "art. 218, I",
+    "justificativa": "Meu filho dirigia.",
+    "cliente_conduzia": False,
+    "document_status": "generating",
+    "form_token": "TOKEN-SECRETO",
+}
+RASCUNHO = (
+    "DOS FATOS\n\nO veículo foi autuado.\n\n"
+    "DOS FUNDAMENTOS\n\nO art. 280 do CTB exige requisitos."
+)
+RASCUNHO_RUIM = RASCUNHO + " Aplica-se o art. 24 do Código Penal."
+
+
+class _BaseModel:
+    @classmethod
+    def model_validate(cls, dados):
+        obj = cls()
+        obj.__dict__.update(dados)
+        return obj
+
+
+class _Cliente:
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *_):
+        return False
+
+
+def _modulo(nome, **atributos):
+    m = types.ModuleType(nome)
+    m.__dict__.update(atributos)
+    return m
+
+
+def _importar_worker():
+    settings = types.SimpleNamespace(
+        pipeline_hmac_secret="HMAC-FALSO",
+        express_internal_url="http://invalido",
+        supabase_url="http://invalido",
+        supabase_service_role_key="SERVICE-FALSA",
+        storage_bucket="generated-recursos",
+        deepseek_api_key="CHAVE-FALSA",
+        deepseek_api_base="http://invalido",
+        deepseek_model="deepseek-flash",
+        radar_tese_ativa=False,
+        ctb_dir=str(RAIZ / "CTB-compilado_files"),
+        enquadramentos_json=str(RAIZ / "enquadramentos" / "saida" / "enquadramentos.json"),
+        pipeline_env="development",
+        smtp_host="",
+        mail_from="",
+    )
+    dubles = {
+        "httpx": _modulo("httpx", AsyncClient=_Cliente),
+        "openai": _modulo("openai", AsyncOpenAI=mock.Mock()),
+        "pydantic": _modulo("pydantic", BaseModel=_BaseModel),
+        "supabase": _modulo("supabase", create_client=mock.Mock()),
+        "config": _modulo("config", settings=settings),
+        "pdf_peca": _modulo("pdf_peca", gerar_pdf=lambda _peca: PDF),
+    }
+    with mock.patch.dict(sys.modules, dubles):
+        sys.modules.pop("worker", None)
+        import worker
+    return worker
+
+
+worker = _importar_worker()
+
+
+class TestWorkerRegistro(unittest.TestCase):
+    def rodar(self, *, case=None, dispatch=None, ler=None, modelo=lambda: RASCUNHO,
+              upload=None, express=None, email=None):
+        """Roda o pipeline inteiro. `ler`, `upload`, `express` e `email` são falhas
+        a injetar: recebem o argumento relevante e podem lançar."""
+        self.eventos, self.uploads, self.pedidos, self.finish = [], [], [], []
+
+        async def fetch(_client, _case_id):
+            if ler:
+                ler()
+            return {"case": {**CASE, **(case or {})},
+                    "dispatch": dispatch or {"dispatch_key": CHAVE, "status": "pending"}}
+
+        async def chamar_modelo(usuario, sistema=None, historico=None):
+            self.pedidos.append((usuario, sistema))
+            return modelo()
+
+        def subir(conteudo, caminho, tipo):
+            self.eventos.append(f"upload {Path(caminho).suffix}")
+            self.uploads.append((caminho, tipo, conteudo))
+            if upload:
+                upload(caminho)
+
+        async def postar(_client, _path, corpo):
+            self.eventos.append(corpo["action"])
+            if express:
+                express(corpo["action"])
+            return {}
+
+        async def enviar(*_args):
+            self.eventos.append("email")
+            if email:
+                email()
+            return "<id>"
+
+        async def terminar(_client, _dk, sucesso, error_detail=None):
+            self.finish.append(sucesso)
+
+        corpo = json.dumps({"case_id": CASO_ID, "email": "x@example.com", "dispatch_key": CHAVE})
+        with mock.patch.multiple(
+            worker, fetch_case_aggregate=fetch, call_deepseek=chamar_modelo, upload_to_storage=subir,
+            post_signed_internal=postar, send_email_pdf=enviar, notify_finish=terminar,
+        ), self.assertLogs(level="INFO") as logs:
+            asyncio.run(worker.run_dispatch_pipeline(corpo))
+        self.log = "\n".join(logs.output)
+
+    def registros(self):
+        return [json.loads(c) for caminho, _, c in self.uploads if caminho.endswith(".json")]
+
+    def test_sucesso_grava_pdf_registro_e_so_depois_email(self):
+        self.rodar()
+        self.assertEqual(self.eventos,
+                         ["upload .pdf", "upload .json", "register_pdf", "email", "email_result"])
+        self.assertEqual([(c, t) for c, t, _ in self.uploads],
+                         [(f"{BASE}.pdf", "application/pdf"), (f"{BASE}.json", "application/json")])
+        [d] = self.registros()
+        self.assertEqual(d["resultado"], "peca_gerada")
+        self.assertEqual(d["ia"]["tentativas"], [{"rascunho": RASCUNHO, "recusas": []}])
+        self.assertEqual([(d["ia"]["usuario"], d["ia"]["sistema"])], self.pedidos)
+        self.assertEqual(d["ia"]["modelo"], "deepseek-flash")
+        self.assertEqual(d["dados_do_cliente"]["justificativa"], "Meu filho dirigia.")
+        self.assertIs(d["dados_do_cliente"]["cliente_conduzia"], False)
+        self.assertEqual(d["base_legal"]["enquadramento"], "art. 218, I")
+        self.assertIsNotNone(d["decisoes"])
+        self.assertIsNotNone(d["peca"])
+        self.assertEqual(d["pdf"], {"sha256": hashlib.sha256(PDF).hexdigest(), "caminho": f"{BASE}.pdf"})
+        texto = self.uploads[1][2].decode("utf-8")
+        for segredo in ("CHAVE-FALSA", "HMAC-FALSO", "SERVICE-FALSA", "TOKEN-SECRETO"):
+            self.assertNotIn(segredo, texto)
+        self.assertNotIn("Meu filho dirigia", self.log)
+        self.assertEqual(self.finish, [True])
+
+    def test_falha_do_registro_nao_impede_o_email(self):
+        def upload(caminho):
+            if caminho.endswith(".json"):
+                raise RuntimeError("DADO-PESSOAL")
+
+        self.rodar(upload=upload)
+        self.assertIn("email", self.eventos)
+        self.assertEqual(self.finish, [True])
+        self.assertIn("RuntimeError", self.log)
+        self.assertNotIn("DADO-PESSOAL", self.log)
+
+    def test_duas_recusas_gravam_falhou(self):
+        self.rodar(modelo=lambda: RASCUNHO_RUIM)
+        self.assertEqual(self.eventos, ["upload .json"])
+        [d] = self.registros()
+        self.assertEqual(d["resultado"], "falhou")
+        self.assertEqual([t["rascunho"] for t in d["ia"]["tentativas"]], [RASCUNHO_RUIM] * 2)
+        self.assertTrue(all(t["recusas"] for t in d["ia"]["tentativas"]))
+        self.assertEqual(d["erro"]["tipo"], "CitacaoForaDaBase")
+        self.assertIsNone(d["peca"])
+        self.assertEqual(self.finish, [False])
+
+    def test_modelo_falha_grava_falhou(self):
+        def modelo():
+            raise prompt.RespostaDoModeloInvalida("resposta vazia do modelo")
+
+        self.rodar(modelo=modelo)
+        [d] = self.registros()
+        self.assertEqual(d["resultado"], "falhou")
+        self.assertEqual(d["ia"]["tentativas"], [])
+        self.assertIn("Meu filho dirigia.", d["ia"]["usuario"])
+        self.assertEqual(self.finish, [False])
+
+    def test_express_recusa_depois_do_registro(self):
+        def express(acao):
+            if acao == "register_pdf":
+                raise RuntimeError("500")
+
+        self.rodar(express=express)
+        self.assertEqual([d["resultado"] for d in self.registros()], ["peca_gerada"])
+        self.assertEqual(self.finish, [False])
+
+    def test_storage_fora_do_ar(self):
+        def upload(_caminho):
+            raise RuntimeError("fora do ar")
+
+        self.rodar(upload=upload)
+        self.assertEqual(self.eventos, ["upload .pdf", "upload .json"])
+        self.assertEqual(self.finish, [False])
+
+    def test_falha_do_email_mantem_o_registro(self):
+        def email():
+            raise RuntimeError("550")
+
+        self.rodar(email=email)
+        self.assertEqual([d["resultado"] for d in self.registros()], ["peca_gerada"])
+        self.assertEqual(self.finish, [False])
+
+    def test_caso_concluido_nao_toca_no_registro(self):
+        self.rodar(case={"document_status": "completed"},
+                   dispatch={"dispatch_key": CHAVE, "status": "sent"})
+        self.assertEqual(self.uploads, [])
+
+    def test_caso_nao_lido_nao_tem_registro(self):
+        def ler():
+            raise RuntimeError("404")
+
+        self.rodar(ler=ler)
+        self.assertEqual(self.uploads, [])
+        self.assertEqual(self.finish, [False])
+
+
+if __name__ == "__main__":
+    unittest.main()
