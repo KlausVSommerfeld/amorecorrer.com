@@ -88,6 +88,7 @@ Spec e plano de 2026-12-24.
 - **Teste real** — reconstruir os contêineres, passar um caso da sandbox e conferir o `.json` ao lado do PDF no bucket e o bloco "O que você nos informou" no e-mail. *Manda e-mail real; com o Klaus, e depende do Norton.* → Sessão de 24/12/2026
 - **Prazo de guarda dos registros** — hoje não se apagam. *Decisão do Klaus* (a política fala em "até 5 anos" para obrigações legais). → Sessão de 24/12/2026
 - **Privacidade** — citar o registro no texto da política, junto do item da DeepSeek; e um pedido de exclusão precisa apagar a pasta `<case_id>/` inteira do bucket. → Sessão de 24/12/2026
+- *Menores da revisão final:* rascunho cortado pelo limite de tokens não entra no registro (`texto_da_resposta` lança antes; só fica o motivo da falha); `upload_to_storage` não tem teste próprio (os testes do worker a substituem), e uma quebra ali só apareceria como aviso no log. → Sessão de 24/12/2026
 
 ## A peça (pipeline)
 
