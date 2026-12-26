@@ -127,6 +127,7 @@ Os dois defeitos que o registro de auditoria mostrou no `CASO_571a063f…`.
 - **Rodadas reais no DeepSeek, com dados fictícios:** com a regra antiga, o modelo identificou o filho, a esposa ou o vizinho em 9 de 9 peças. Com a regra final, em 70 peças de 7 relatos, nenhuma identificou alguém nem disse que o autuado dirigia, e nenhuma precisou de refação. Uma versão intermediária piorou ("o autuado afirma que estava levando sua mãe") e foi descartada.
 - **Limite conhecido:** o que um passageiro viu sai como "segundo quem conduzia o veículo" (`PENDENCIAS.md › A peça`).
 - **Testes:** 299 no pipeline. Contêiner do pipeline reconstruído.
+- **Teste real em 25/12/2026** (`CASO_495f2dfb…`, sandbox do Stripe, "outra pessoa dirigia", relato que cita o filho): a peça diz "Segundo quem conduzia o veículo, havia uma árvore cobrindo a placa de velocidade no local", sem citar o filho. Uma tentativa só, nenhuma recusa, nenhuma frase tirada pela rede; e-mail recebido pelo Klaus.
 
 ## Sessão de 24/12/2026 — Registro de auditoria da peça (branch `feat/ocr-notificacao`)
 
