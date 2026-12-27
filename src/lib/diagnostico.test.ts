@@ -78,3 +78,9 @@ test('com outra pessoa dirigindo, a advertência vem condicionada', () => {
   const d = diagnostico({ ...base, cliente_conduzia: 'nao', amparo_legal: 'Art. 218, I', velocidade_permitida: '80', velocidade_considerada: '84' })
   assert.equal(d.texto, 'A defesa pede, em ordem: (a) o arquivamento do auto; (b) a advertência no lugar da multa, caso você venha a ser considerado responsável.')
 })
+
+test('passageiro tem o mesmo diagnóstico de quem não dirigia (spec 2026-12-27)', () => {
+  const e = { ...base, amparo_legal: 'Art. 218, I', velocidade_permitida: '80', velocidade_considerada: '84' }
+  assert.deepEqual(diagnostico({ ...e, cliente_conduzia: 'passageiro' }), diagnostico({ ...e, cliente_conduzia: 'nao' }))
+  assert.notDeepEqual(diagnostico({ ...e, cliente_conduzia: 'passageiro' }), diagnostico({ ...e, cliente_conduzia: 'sim' }))
+})

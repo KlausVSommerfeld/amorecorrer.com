@@ -8,8 +8,8 @@ import PrazoVencido from '../components/questionario/PrazoVencido';
 import Resumo from '../components/questionario/Resumo';
 import { DEFESA_PREVIA, ESTAGIOS } from '../lib/estagios';
 import {
-  CHAVE_ATUAL, RESPOSTAS_VAZIAS, armazenamentoDoNavegador, diasAteDataLimite, erroDoPasso,
-  gravarRespostas, lerRespostas, telaInicial, type RespostasQuestionario, type Tela,
+  CHAVE_ATUAL, OPCOES_CONDUCAO, RESPOSTAS_VAZIAS, armazenamentoDoNavegador, diasAteDataLimite, erroDoPasso,
+  gravarRespostas, lerRespostas, naoDirigia, telaInicial, type RespostasQuestionario, type Tela,
 } from '../lib/questionario';
 import { CHAVE_NOTIFICACAO_ATUAL, lerLeituraGuardada, veioDaLeitura, type RespostasDaLeitura } from '../lib/notificacao';
 import type { EstadoDaLeitura } from './Notificacao';
@@ -134,12 +134,15 @@ const Questionario = () => {
               )}
 
               {tela === 3 && (
-                <div className="choice-group" role="radiogroup" aria-invalid={invalido}>
-                  <Opcao id="q-campo" nome="cliente_conduzia" valor="sim" atual={r.cliente_conduzia} rotulo="Sim, eu dirigia"
-                    invalido={invalido} aoEscolher={(v) => mudar('cliente_conduzia', v)} />
-                  <Opcao nome="cliente_conduzia" valor="nao" atual={r.cliente_conduzia} rotulo="Não, outra pessoa dirigia"
-                    invalido={invalido} aoEscolher={(v) => mudar('cliente_conduzia', v)} />
-                  {r.cliente_conduzia === 'nao' && r.estagio === DEFESA_PREVIA && (
+                <div>
+                  <div className="choice-group md:grid-cols-1" role="radiogroup" aria-invalid={invalido}>
+                    {OPCOES_CONDUCAO.map((o, i) => (
+                      <Opcao key={o.valor} id={i === 0 ? 'q-campo' : undefined} nome="cliente_conduzia" valor={o.valor}
+                        atual={r.cliente_conduzia} rotulo={o.rotulo} invalido={invalido}
+                        aoEscolher={(v) => mudar('cliente_conduzia', v)} />
+                    ))}
+                  </div>
+                  {naoDirigia(r.cliente_conduzia) && r.estagio === DEFESA_PREVIA && (
                     <div className="note mt-4">
                       <p className="font-semibold">Indique quem dirigia.</p>
                       <p className="mt-1">

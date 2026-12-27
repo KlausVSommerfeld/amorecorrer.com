@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { clienteConduzia, codigoEnquadramento, dataLimiteProtocolo } from './campos.ts'
+import { clienteConduzia, clientePassageiro, codigoEnquadramento, dataLimiteProtocolo } from './campos.ts'
 
 test('booleano de verdade passa como está', () => {
   assert.equal(clienteConduzia(true), true)
@@ -54,5 +54,14 @@ test('código de enquadramento no formato NNNN-N passa como está', () => {
 test('código em outro formato ou de outro tipo vira null', () => {
   for (const valor of ['7455-00', '74550', '745-50', ' 7455-0', '7455-0 ', 'abcd-e', '', 74550, null, undefined, {}, []]) {
     assert.equal(codigoEnquadramento(valor), null, `valor: ${JSON.stringify(valor)}`)
+  }
+})
+
+test('clientePassageiro: só vale quando o cliente não dirigia (spec 2026-12-27)', () => {
+  assert.equal(clientePassageiro(true, false), true)
+  assert.equal(clientePassageiro(false, false), false)
+  for (const [valor, conduzia] of [[true, true], [false, true], [true, null], [true, undefined],
+    ['sim', false], [1, false], [undefined, false], [null, false]]) {
+    assert.equal(clientePassageiro(valor, conduzia), null, JSON.stringify([valor, conduzia]))
   }
 })

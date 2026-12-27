@@ -9,11 +9,30 @@ import { consideradaMaiorQueAferida } from './velocidade.ts'
 
 export type Armazenamento = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 
+/** "Era você quem dirigia?" — três respostas desde a spec 2026-12-27. `'nao'` é
+ *  "não estava no veículo"; rascunho antigo com `'nao'` cai aqui e é editável. */
+export type Conducao = '' | 'sim' | 'passageiro' | 'nao'
+
+export const OPCOES_CONDUCAO: readonly { valor: Exclude<Conducao, ''>; rotulo: string }[] = [
+  { valor: 'sim', rotulo: 'Sim, eu dirigia' },
+  { valor: 'passageiro', rotulo: 'Não, eu estava como passageiro' },
+  { valor: 'nao', rotulo: 'Não, eu não estava no veículo' },
+]
+
+export const naoDirigia = (v: string): boolean => v === 'passageiro' || v === 'nao'
+
+/** Os dois campos do envio. `cliente_passageiro` só existe para quem não dirigia. */
+export function conducaoParaEnvio(v: string): { cliente_conduzia: boolean | null; cliente_passageiro: boolean | null } {
+  if (v === 'sim') return { cliente_conduzia: true, cliente_passageiro: null }
+  if (naoDirigia(v)) return { cliente_conduzia: false, cliente_passageiro: v === 'passageiro' }
+  return { cliente_conduzia: null, cliente_passageiro: null }
+}
+
 export type RespostasQuestionario = {
   versao_formato: 1
   estagio: string
   data_limite: string
-  cliente_conduzia: '' | 'sim' | 'nao'
+  cliente_conduzia: Conducao
   multa_de_radar: '' | 'sim' | 'nao'
   amparo_legal: string
   /** "7455-0" quando o enquadramento veio da lista; '' no texto livre (spec 2026-10-15). */
@@ -43,7 +62,7 @@ export function armazenamentoDoNavegador(): Armazenamento | null {
 }
 
 const OPCOES: Partial<Record<keyof RespostasQuestionario, readonly string[]>> = {
-  cliente_conduzia: ['', 'sim', 'nao'],
+  cliente_conduzia: ['', 'sim', 'passageiro', 'nao'],
   multa_de_radar: ['', 'sim', 'nao'],
   versao: ['', 'propria', 'sem_versao'],
 }

@@ -12,7 +12,7 @@ import {
   naoAplicavel,
   type Verificacao,
 } from "./verificacao.ts";
-import { clienteConduzia, codigoEnquadramento, dataLimiteProtocolo } from "./campos.ts";
+import { clienteConduzia, clientePassageiro, codigoEnquadramento, dataLimiteProtocolo } from "./campos.ts";
 import { entregar, statusDoFormulario, type DepsEntrega } from "../_shared/entrega.ts";
 import {
   PREFLIGHT_HEADERS,
@@ -325,6 +325,7 @@ Deno.serve(async (req) => {
       // Fora do dup_guard (o hash cobre só a identidade de quem envia): um
       // reenvio que mude só esta resposta é duplicata, como a justificativa.
       cliente_conduzia: clienteConduzia(norm.cliente_conduzia),
+      cliente_passageiro: clientePassageiro(norm.cliente_passageiro, norm.cliente_conduzia),
       // Também fora do dup_guard, pela mesma regra.
       data_limite_protocolo: dataLimiteProtocolo(norm.data_limite_protocolo, norm.data_infracao),
       // Também fora do dup_guard. Só o formato; quem traduz o código é o pipeline.

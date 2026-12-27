@@ -11,6 +11,16 @@ export function clienteConduzia(valor: unknown): boolean | null {
 }
 
 /**
+ * `cliente_passageiro` — o cliente estava no veículo sem dirigir? (spec
+ * docs/superpowers/specs/2026-12-27-cliente-passageiro-design.md). Só tem valor
+ * para quem respondeu que não dirigia; o resto vira null, e o envio nunca é
+ * recusado por causa deste campo (um site em cache ainda não o envia).
+ */
+export function clientePassageiro(valor: unknown, conduzia: unknown): boolean | null {
+  return conduzia === false && typeof valor === "boolean" ? valor : null;
+}
+
+/**
  * `data_limite_protocolo` — a data-limite impressa na notificação (spec
  * docs/superpowers/specs/2026-10-07-questionario-de-triagem-design.md, §6.4).
  * Só 'AAAA-MM-DD' que seja data de calendário válida passa; o resto vira null,

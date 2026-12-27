@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  CHAVE_ATUAL, RESPOSTAS_VAZIAS, apagarRespostas, chaveDoCaso, diasAteDataLimite, erroDaDataLimite, erroDoPasso, telaInicial, textoDoPrazo,
+  CHAVE_ATUAL, OPCOES_CONDUCAO, RESPOSTAS_VAZIAS, apagarRespostas, conducaoParaEnvio, naoDirigia, chaveDoCaso, diasAteDataLimite, erroDaDataLimite, erroDoPasso, telaInicial, textoDoPrazo,
   gravarRespostas, hojeLocal, lerRespostas, mesclarComRascunho, paraCamposDoFormulario, vincularAoCaso,
   type Armazenamento, type RespostasQuestionario,
 } from './questionario.ts'
@@ -217,4 +217,31 @@ test('sem amparo no rascunho, o par do questionário fica', () => {
   const pares = [['amparoLegal', 'codigoEnquadramento']] as const
   assert.deepEqual(mesclarComRascunho(base, { nome: 'Ana' }, pares),
     { amparoLegal: 'art. 218, I', codigoEnquadramento: '7455-0', nome: 'Ana' })
+})
+
+test('condução: os três rótulos, na ordem da spec (2026-12-27)', () => {
+  assert.deepEqual(OPCOES_CONDUCAO, [
+    { valor: 'sim', rotulo: 'Sim, eu dirigia' },
+    { valor: 'passageiro', rotulo: 'Não, eu estava como passageiro' },
+    { valor: 'nao', rotulo: 'Não, eu não estava no veículo' },
+  ])
+})
+
+test('condução: cada resposta vira os dois campos do envio', () => {
+  assert.deepEqual(conducaoParaEnvio('sim'), { cliente_conduzia: true, cliente_passageiro: null })
+  assert.deepEqual(conducaoParaEnvio('passageiro'), { cliente_conduzia: false, cliente_passageiro: true })
+  assert.deepEqual(conducaoParaEnvio('nao'), { cliente_conduzia: false, cliente_passageiro: false })
+  assert.deepEqual(conducaoParaEnvio(''), { cliente_conduzia: null, cliente_passageiro: null })
+})
+
+test('condução: rascunho com qualquer das respostas é lido, e o antigo com "nao" também', () => {
+  for (const resposta of ['sim', 'passageiro', 'nao']) {
+    const a = new Memoria()
+    a.setItem(CHAVE_ATUAL, JSON.stringify({ ...R, cliente_conduzia: resposta }))
+    assert.equal(lerRespostas(a, CHAVE_ATUAL)?.cliente_conduzia, resposta)
+  }
+})
+
+test('condução: o aviso de indicar o condutor vale para quem não dirigia', () => {
+  assert.deepEqual(['', 'sim', 'passageiro', 'nao'].map(naoDirigia), [false, false, true, true])
 })

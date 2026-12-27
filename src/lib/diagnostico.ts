@@ -7,6 +7,8 @@
  * pipeline/test_diagnostico_paridade.py: quem mudar um lado muda o outro.
  */
 
+import { naoDirigia, type Conducao } from './questionario.ts'
+
 export type Inciso = 'I' | 'II' | 'III'
 export type SituacaoVelocidade = 'sem_infracao' | 'desclassificacao' | null
 
@@ -114,10 +116,10 @@ export function situacaoDaVelocidade(e: EntradaVelocidade): {
   return nada
 }
 
-export function diagnostico(e: EntradaVelocidade & { cliente_conduzia: '' | 'sim' | 'nao' }): Diagnostico {
+export function diagnostico(e: EntradaVelocidade & { cliente_conduzia: Conducao }): Diagnostico {
   const s = situacaoDaVelocidade(e)
   const advertencia =
-    e.cliente_conduzia === 'nao'
+    naoDirigia(e.cliente_conduzia)
       ? 'a advertência no lugar da multa, caso você venha a ser considerado responsável'
       : 'a advertência no lugar da multa'
 

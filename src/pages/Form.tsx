@@ -10,9 +10,11 @@ import {
   apagarRespostas,
   armazenamentoDoNavegador,
   chaveDoCaso,
+  conducaoParaEnvio,
   erroDaDataLimite,
   lerRespostas,
   mesclarComRascunho,
+  OPCOES_CONDUCAO,
   paraCamposDoFormulario
 } from '../lib/questionario';
 import AjudaSemVersao from '../components/questionario/AjudaSemVersao';
@@ -86,7 +88,7 @@ interface FormData {
   amparoLegal: string;
   codigoEnquadramento: string;
   justificativa: string;
-  // "Era você quem dirigia?" — '' até o cliente escolher; 'sim' | 'nao' depois.
+  // "Era você quem dirigia?" — '' até o cliente escolher; 'sim' | 'passageiro' | 'nao' depois.
   // String, e não booleano, para o rascunho (só guarda strings) e o rádio.
   cliente_conduzia: string;
   // Data-limite impressa na notificação, 'AAAA-MM-DD' (spec 2026-10-07).
@@ -752,8 +754,7 @@ const Form = () => {
       codigo_enquadramento: data.codigoEnquadramento || null,
       justificativa: data.versao === 'propria' ? data.justificativa.trim() || null : null,
       data_limite_protocolo: data.data_limite || null,
-      cliente_conduzia:
-        data.cliente_conduzia === 'sim' ? true : data.cliente_conduzia === 'nao' ? false : null,
+      ...conducaoParaEnvio(data.cliente_conduzia),
 
       velocidade_permitida: Number.isFinite(vPermitida) ? vPermitida : null,
       velocidade_aferida: Number.isFinite(vAferida) ? vAferida : null,
@@ -1139,15 +1140,12 @@ const Form = () => {
                 Era você quem dirigia o veículo no momento da infração? *
               </legend>
               <div
-                className="choice-group"
+                className="choice-group md:grid-cols-1"
                 role="radiogroup"
                 aria-describedby="hint-cliente_conduzia"
                 aria-invalid={Boolean(errors.cliente_conduzia)}
               >
-                {[
-                  { valor: 'sim', nome: 'Sim, eu dirigia' },
-                  { valor: 'nao', nome: 'Não, outra pessoa dirigia' }
-                ].map((opcao, i) => (
+                {OPCOES_CONDUCAO.map((opcao, i) => (
                   <label className="choice" key={opcao.valor}>
                     <input
                       type="radio"
@@ -1160,7 +1158,7 @@ const Form = () => {
                       aria-invalid={Boolean(errors.cliente_conduzia)}
                     />
                     <span>
-                      <span className="choice__name">{opcao.nome}</span>
+                      <span className="choice__name">{opcao.rotulo}</span>
                     </span>
                   </label>
                 ))}
