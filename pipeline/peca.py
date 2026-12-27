@@ -433,6 +433,18 @@ def _cpf(valor: Any) -> str:
     return str(valor).strip() if valor else "______________"
 
 
+def formatar_cpf_do_cliente(texto: str, case: dict[str, Any]) -> str:
+    """O modelo recebe o CPF só com dígitos e às vezes o repete assim. Só o do
+    próprio cliente, e só se nenhum outro número do caso tiver os mesmos dígitos."""
+    def digitos(chave: str) -> str:
+        return re.sub(r"\D", "", str(case.get(chave) or ""))
+
+    cpf = digitos("cpf")
+    if len(cpf) != 11 or cpf in {digitos(k) for k in ("cnh", "renainf", "telefone", "numero_auto")}:
+        return texto
+    return re.sub(rf"(?<!\d){cpf}(?!\d)", _cpf(cpf), texto)
+
+
 def _local(case: dict[str, Any]) -> str:
     cidade = str(case.get("cidade") or "").strip()
     uf = str(case.get("estado") or "").strip().upper()
@@ -728,7 +740,7 @@ def montar_peca(
             ficam, n = remover_frases_de_quem_dirigia(ficam)
             do_condutor += n
         if ficam:
-            limpas.append((nome, tuple(ficam)))
+            limpas.append((nome, tuple(formatar_cpf_do_cliente(p, case) for p in ficam)))
     if not limpas:
         raise RespostaDoModeloInvalida("peça sem fatos nem fundamentos depois da limpeza")
     secoes = tuple(limpas)

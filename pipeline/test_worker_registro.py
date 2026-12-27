@@ -258,5 +258,21 @@ class TestWorkerRegistro(unittest.TestCase):
         self.assertEqual(self.finish, [False])
 
 
+class TestSemChaveDoModelo(unittest.TestCase):
+    """Sem DEEPSEEK_API_KEY, o cliente pagante recebia um PDF-placeholder."""
+
+    def chamar(self, ambiente):
+        with mock.patch.multiple(worker.settings, deepseek_api_key="", pipeline_env=ambiente):
+            return asyncio.run(worker.call_deepseek("contexto"))
+
+    def test_em_producao_falha(self):
+        for ambiente in ("production", "Production"):
+            with self.assertRaisesRegex(RuntimeError, "DEEPSEEK_API_KEY"):
+                self.chamar(ambiente)
+
+    def test_em_desenvolvimento_segue_com_o_aviso(self):
+        self.assertIn("Modo sem IA", self.chamar("development"))
+
+
 if __name__ == "__main__":
     unittest.main()

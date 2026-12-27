@@ -59,7 +59,8 @@ class Settings(BaseSettings):
     # No contêiner, aponta para a cópia do Dockerfile.
     enquadramentos_json: str = str(REPO_ROOT / "enquadramentos" / "saida" / "enquadramentos.json")
 
-    # Runtime mode: production requires SMTP; development/test may skip email.
+    # Runtime mode: production requires SMTP and DEEPSEEK_API_KEY; development/test may
+    # skip the email and the model.
     pipeline_env: str = "development"
 
     # SMTP via Resend. Port 587 uses STARTTLS and matches aiosmtplib start_tls=True.

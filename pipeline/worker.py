@@ -123,6 +123,10 @@ async def call_deepseek(
     text_context: str, sistema: str | None = None, historico: list[dict[str, str]] | None = None
 ) -> str:
     if not settings.deepseek_api_key:
+        # O cliente pagou por uma peça: em produção o caso vai a `failed`, como já
+        # acontece sem SMTP, em vez de sair um PDF com este aviso.
+        if settings.pipeline_env.lower() == "production":
+            raise RuntimeError("DEEPSEEK_API_KEY is required in production")
         return (
             "[Modo sem IA: defina DEEPSEEK_API_KEY] Rascunho automático indisponível. "
             "Use o campo justificativa do formulário para redigir o recurso."

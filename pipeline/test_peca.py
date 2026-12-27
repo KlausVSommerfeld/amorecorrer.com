@@ -996,6 +996,18 @@ class TestMontarPeca(unittest.TestCase):
         self.assertEqual(p.enderecamento, "À Autoridade de Trânsito do órgão autuador CET-RIO")
         self.assertNotIn("JARI", " ".join(par for _, pars in p.secoes for par in pars))
 
+    def test_cpf_do_cliente_so_com_digitos_sai_formatado(self):
+        rascunho = (f"DOS FATOS\n\n{FATO} O autuado, CPF 52998224725, contesta o auto.\n\n"
+                    f"DOS FUNDAMENTOS\n\n{FUNDAMENTO} Outro número: 152998224725.")
+        texto = " ".join(par for _, pars in montar_peca(rascunho, DEFESA).secoes for par in pars)
+        self.assertIn("CPF 529.982.247-25, contesta", texto)
+        self.assertIn("152998224725", texto)
+
+    def test_numero_igual_ao_cpf_em_outro_campo_nao_e_mexido(self):
+        rascunho = f"DOS FATOS\n\n{FATO} CNH 52998224725.\n\nDOS FUNDAMENTOS\n\n{FUNDAMENTO}"
+        texto = " ".join(par for _, pars in montar_peca(rascunho, dict(DEFESA, cnh="52998224725")).secoes for par in pars)
+        self.assertIn("CNH 52998224725", texto)
+
     def test_sem_ia_continua_funcionando(self):
         p = montar_peca("[Modo sem IA: defina DEEPSEEK_API_KEY] Rascunho indisponível.", DEFESA)
         self.assertEqual(p.secoes, (("I – DOS FATOS E DOS FUNDAMENTOS",
