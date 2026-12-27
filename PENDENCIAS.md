@@ -36,7 +36,7 @@ Lista bruta do que ainda está em aberto. O contexto de cada item está no `PROG
 
 - **Caso `failed` com o PDF pronto não tem caminho de reenvio**: a `form-submit` recusa caso finalizado (409) e o worker não reprocessa. Com as novas tentativas do e-mail fica mais raro, mas um SMTP fora do ar por mais de ~20 s ainda deixa o cliente pagante sem nada. Falta um reenvio (manual ou automático) que use o PDF já registrado em `generated_documents`. → Sessão de 08/10/2026 (teste ponta a ponta pelo questionário)
 - **Caso pago parado em `pending` depois de um 503, se o cliente não clicar de novo** — a webhook já respondeu 200 e não volta a tentar; o caso fica visível (503 na tela, `[entrega] pipeline_*` e `devolvido` no log), mas sem alerta nem varredura. Mesma família do #6 (fila durável): uma varredura de casos pagos em `pending` ou um alerta resolveria. → Sessão de 09/10/2026 (revisão final da entrega única)
-- **Ninguém fica sabendo quando um caso pago vai a `failed`** — nem o Klaus (só pelo log do contêiner) nem o cliente (pagou e não recebe nada, nem aviso). Falta um alerta ao operador e, talvez, um e-mail ao cliente. → Sessão de 13–15/10/2026 (análise dos dois casos)
+- **Ninguém fica sabendo quando um caso pago vai a `failed`** — nem o Klaus (só pelo log do contêiner) nem o cliente (pagou e não recebe nada, nem aviso). Falta um alerta ao operador e, talvez, um e-mail ao cliente. → Sessão de 13–15/10/2026 (análise dos dois casos) Spec em rascunho, com o reenvio: `docs/superpowers/specs/2026-12-27-caso-pago-sem-entrega-design.md`, aguardando o Klaus. → Sessão de 27/12/2026
 - **#6 Sem fila durável no pipeline** — processo morto entre `202` e `finish` deixa o caso em `generating`. → Sessão de 31/08/2026
 - **Caminho legado do `202`** — pipeline respondendo `200` deixa `document_status` preso em `generating`. → Sessão de 09/09/2026 ("Ficou de fora")
 - **Reprocessar casos em `failed`** — `scripts/redispatch.py` não existe. → Sessão de 18/09/2026 · plano `2026-09-08-bloqueios-de-producao-bucket-e-email.md`, Task 4
@@ -69,7 +69,7 @@ Plano: `PLANO-verificacao-radar-inmetro.md`. Fases 0, 1, 3 entregues; Fase 2 só
 
 Spec e plano de 2026-10-23; branch `feat/ocr-notificacao`. Nada vai ao ar antes dos três primeiros itens.
 
-- **Texto de privacidade** — a política (`src/pages/Privacy.tsx`) não menciona a DeepSeek nem a transferência internacional (nem para a peça); a foto traz nome e endereço e vai antes do pagamento. O aviso da `/notificacao` é provisório. *Texto do Klaus.* → Sessão de 22–23/10/2026 (OCR)
+- **Texto de privacidade** — a política (`src/pages/Privacy.tsx`) não menciona a DeepSeek nem a transferência internacional (nem para a peça); a foto traz nome e endereço e vai antes do pagamento. O aviso da `/notificacao` é provisório. *Texto do Klaus.* → Sessão de 22–23/10/2026 (OCR) Rascunho em `docs/rascunhos/2026-12-27-textos-para-aprovar.md`. → Sessão de 27/12/2026
 - **Preço oficial da visão do `deepseek-flash`** — só há números de terceiros. → Sessão de 22–23/10/2026 (OCR)
 - **Eval com as notificações reais** (`scripts/ocr-eval/README.md`): zero campos inventados; campo abaixo de 80% de acerto sai de `respostasDaLeitura`/`camposDaLeitura`; resultado em `docs/ocr-eval-resultados.md`, sem dados pessoais. → Sessão de 22–23/10/2026 (OCR)
 - **Chave e saldo da DeepSeek separados para o OCR, antes de publicar** — a Edge é aberta (antes do pagamento) e a chave hoje seria a mesma do pipeline: quem esgotar o saldo derruba as entregas de quem pagou. Uma conta ou chave com saldo próprio; e conferir qual cabeçalho a Supabase preenche com o IP real (o limite por IP usa o primeiro `X-Forwarded-For`, que pode ser forjado; hoje há também um teto de 300 por hora por instância). → Sessão de 22–23/10/2026 (OCR, revisão final)
@@ -84,7 +84,7 @@ Spec e plano de 2026-10-23; branch `feat/ocr-notificacao`. Nada vai ao ar antes 
 
 Spec e plano de 2026-12-24.
 
-- **Privacidade e exclusão a pedido** — os registros ficam até o cliente pedir a exclusão dos dados (decisão do Klaus, 26/12/2026). A seção 6 da política já diz isso (27/12/2026); convém um advogado conferir a guarda sem prazo antes do lançamento. Falta o roteiro de exclusão: a pasta `<case_id>/` inteira do bucket e as linhas do banco. → Sessão de 24/12/2026
+- **Privacidade e exclusão a pedido** — os registros ficam até o cliente pedir a exclusão dos dados (decisão do Klaus, 26/12/2026). A seção 6 da política já diz isso (27/12/2026); convém um advogado conferir a guarda sem prazo antes do lançamento. Roteiro em rascunho: `docs/exclusao-a-pedido.md`, aguardando o Klaus. → Sessão de 24/12/2026
 - *Menores da revisão final:* rascunho cortado pelo limite de tokens não entra no registro (`texto_da_resposta` lança antes; só fica o motivo da falha); `upload_to_storage` não tem teste próprio (os testes do worker a substituem), e uma quebra ali só apareceria como aviso no log. → Sessão de 24/12/2026
 
 ## A peça (pipeline)
@@ -92,6 +92,7 @@ Spec e plano de 2026-12-24.
 Decisões jurídicas do Klaus primeiro; o pipeline só chega ao cliente depois do #11.
 
 - *Menor:* o enchimento sobre o art. 281-A (prazo da defesa, fora de discussão) voltou no teste de 07/10, depois de 0 em 60 peças nas rodadas de 05/10, e de novo no de 08/10 (ausente no de 09/10). → Sessão de 07/10/2026
+- **A DeepSeek recebe dados que não usa** — CPF, CNH, telefone, e-mail, endereço, CEP e nome vão no prompt, mas a qualificação e o fecho são do código. Pôr em `CAMPOS_INTERNOS`, com uma rodada de teste fictícia. *Aprovação do Klaus.* → Sessão de 27/12/2026
 - **Cliente que dirigia, mas não é o dono do carro** (o filho com o carro do pai): a notificação vem no nome do dono e a peça sai no nome de quem preencheu, que ainda não foi indicado como condutor. Questão de legitimidade, com o rito da indicação no CONTRAN (não conferido). *Decisão do Klaus.* → Sessão de 05/10/2026 (relato e condutor)
 - **Confirmar com um auto real a dica do campo "Vel. considerada"** (texto genérico hoje) e se todo auto de radar do RJ imprime a considerada. → Sessão de 30/09/2026 (velocidade considerada)
 - **Tese de "estado de necessidade" sem norma** — pedida pelo cliente, a IA deixou de citar o Código Penal (a conferência recusou) mas manteve o argumento de que "afasta a culpabilidade". A conferência olha citações, não teses. *Decisão do Klaus* se a tese pode entrar numa defesa de trânsito. → Sessão de 29/09/2026 (base legal do CTB)
@@ -106,7 +107,7 @@ Decisões jurídicas do Klaus primeiro; o pipeline só chega ao cliente depois d
 - **`expedidaEm` é texto livre** — virar campo de data é decisão de produto. → Sessão de 26/08/2026 (noite)
 - **Contador anônimo de funil do questionário** (começou, terminou, foi ao pagamento; sem dado pessoal), para medir o efeito do questionário na conversão. Falta escolher onde gravar os eventos (serviço de analytics ou tabela de eventos). Decisão do Klaus: fora do projeto 1 do questionário. → Sessão de 07/10/2026 (questionário de triagem)
 - **Projeto 2 do questionário: consulta ao radar antes do pagamento** — vem depois do OCR, que já traz os números do medidor lidos da foto (22–23/10/2026); depende das pendências da tese do radar (`RADAR_TESE_ATIVA`, avisos legais, `docs/verificacao-radar.md`, ingestão recorrente) e de proteger a consulta aberta a quem ainda não pagou (desde 12/10 a chave anônima não lê o radar: a consulta passaria por uma Edge Function); `sem_registro` não é "radar irregular". → Sessão de 07/10/2026 (questionário de triagem)
-- **Texto do `ComoFunciona` na home contradiz o fluxo novo**: ainda diz "01 Pagamento… a única parte que depende de você é o formulário" — e agora o fluxo começa pela foto da notificação. Precisa de texto novo do Klaus. → Sessão de 08/10/2026 (revisão final)
+- **Texto do `ComoFunciona` na home contradiz o fluxo novo**: ainda diz "01 Pagamento… a única parte que depende de você é o formulário" — e agora o fluxo começa pela foto da notificação. Precisa de texto novo do Klaus. → Sessão de 08/10/2026 (revisão final) Rascunho no mesmo arquivo de textos (27/12/2026).
 - **O resumo do questionário não mostra a advertência** que a peça pede (considerada abaixo da permitida no inciso I; infração leve ou média fora do art. 218). É o texto da spec; sugestão: diagnosticar a advertência pela natureza da infração. → Sessão de 08/10/2026 (revisão final) A gravidade já é conhecida antes do pagamento quando o cliente escolhe da lista (`src/data/enquadramentos.json`). → Sessão de 15–17/10/2026
 - **Achados menores da revisão final do questionário:**
   - rascunho do formulário: o aviso "Rascunho guardado" aparece logo ao chegar do questionário, e "Limpar" apaga as respostas, que voltam ao recarregar;

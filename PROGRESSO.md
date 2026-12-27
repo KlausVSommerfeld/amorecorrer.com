@@ -128,6 +128,7 @@ Só commits locais; **nada publicado**: o contêiner do pipeline, o do Express e
 - **Questionário:** barra velocidade acima de 400 km/h (a regra do formulário, agora em `src/lib/velocidade.ts`). Leitor de tela: grupos e data com o título como nome, erro ligado ao campo certo, um título só nas telas de resumo e de prazo vencido. Na lista de enquadramentos, as setas rolam até a opção ativa. Conferido no navegador.
 - **Tipos do banco** regerados do banco local, com as colunas novas.
 - **Testes:** 308 no pipeline, 206 no `radar:test`, 4 no Express, `tsc` sem erros.
+- **Rascunhos para o Klaus aprovar:** aviso e reenvio de caso pago sem entrega (spec), roteiro de exclusão a pedido (`docs/exclusao-a-pedido.md`, SQL testado no banco local) e textos da home e da privacidade (`docs/rascunhos/`). Achado: a DeepSeek recebe CPF, CNH, contato e endereço sem precisar.
 
 ## Sessão de 26–27/12/2026 — Decisões sobre os casos e os registros (branch `feat/ocr-notificacao`)
 
