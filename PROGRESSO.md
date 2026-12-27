@@ -118,6 +118,17 @@ Detalhe de cada um na entrada de sessão correspondente, ao fim do arquivo.
 - **Dois conjuntos de `.env`** (pendência 13) — decidir o canônico e apagar o outro.
 - **`tests/edge-functions/README.md` desatualizado** — e nenhum dos quatro scripts cobre PDF ou e-mail.
 
+## Sessão de 27/12/2026 — Correções pequenas enquanto o Klaus estava fora (branch `feat/ocr-notificacao`)
+
+Só commits locais; **nada publicado**: o contêiner do pipeline, o do Express e a nuvem seguem como estavam.
+
+- **Peça sem IA:** com `PIPELINE_ENV=production` e sem `DEEPSEEK_API_KEY`, o caso vai a `failed` em vez de mandar um PDF com o aviso "Modo sem IA" a quem pagou.
+- **#26 Express:** variável real do ambiente ganha do `.env.local`, como no Vite e no pipeline. A leitura foi para `server/src/env.ts`, com testes (`npm test --prefix server`); a imagem do Express subiu num contêiner de teste.
+- **CPF na peça:** quando o modelo repete o CPF só com dígitos, o código o formata.
+- **Questionário:** barra velocidade acima de 400 km/h (a regra do formulário, agora em `src/lib/velocidade.ts`). Leitor de tela: grupos e data com o título como nome, erro ligado ao campo certo, um título só nas telas de resumo e de prazo vencido. Na lista de enquadramentos, as setas rolam até a opção ativa. Conferido no navegador.
+- **Tipos do banco** regerados do banco local, com as colunas novas.
+- **Testes:** 308 no pipeline, 206 no `radar:test`, 4 no Express, `tsc` sem erros.
+
 ## Sessão de 26–27/12/2026 — Decisões sobre os casos e os registros (branch `feat/ocr-notificacao`)
 
 - **Registros de auditoria:** ficam até o cliente pedir a exclusão dos dados (decisão do Klaus). Nada se apaga por prazo, e a seção 6 da política de privacidade passou a dizer isso (texto aprovado).

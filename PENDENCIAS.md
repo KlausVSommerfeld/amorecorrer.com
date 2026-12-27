@@ -8,7 +8,7 @@ Lista bruta do que ainda está em aberto. O contexto de cada item está no `PROG
 - `#N` é o número estável da pendência em `PROGRESSO.md › Pendências e decisões em aberto`. Item sem número não tem entrada lá.
 - Sem explicação aqui: uma linha por item.
 
-*Atualizado em 2026-12-24.*
+*Atualizado em 2026-12-27.*
 
 ---
 
@@ -26,6 +26,7 @@ Lista bruta do que ainda está em aberto. O contexto de cada item está no `PROG
 - **Hospedagem do frontend** — o site **nunca foi ao ar**: `amorecorrer.com` e `www` não resolvem (conferido em 01/10/2026). É o primeiro deploy, não uma republicação, e leva junto o `Form.tsx` da Fase 4 e o campo da velocidade considerada. Falta: escolher onde (recomendação: o mesmo VPS do #11, com o Caddy servindo o `dist/`), build com as `VITE_*` de produção, fallback de SPA (`/form` vem do redirect do Stripe; `public/.htaccess` já resolve em Apache, no Caddy é um `try_files`), DNS da raiz e do `www`, e `ORIGIN_WHITELIST`/`FRONTEND_URL` da Edge batendo com o domínio. **Só junto com o #11 ou depois dele** — sem pipeline, o cliente paga e não recebe nada. → Sessão de 01/10/2026 · plano do VPS, "Notas de execução"
 - **#2 Preço na conta live** — criar produto e os dois preços em `acct_1RrARg…`, `secrets set STRIPE_PRICE_ID_FULL`; decidir prazo global de campanha vs. por visitante. → 2026-08-15 — Preço cheio fora da promoção
 - **`.env.production`** — 13 valores ainda como `SUBSTITUA_`. → `CLAUDE.md › Variáveis de ambiente`
+- **Criar o registro DMARC do domínio** — `_dmarc.amorecorrer.com` não existe (conferido em 27/12/2026). TXT `v=DMARC1; p=none;` no DNS, pelo Klaus, antes do lançamento. → Sessão de 26–27/12/2026
 - **#25 Caixa de e-mail do produto** — contato oficial é Gmail; `no-reply@` sem caminho de resposta. *Decisão do Klaus.* → Sessão de 13–14/09/2026
 - **#17 `VITE_STRIPE_PUBLISHABLE_KEY` `pk_live_…` órfã** — remover ou trocar pela de teste. → Sessão de 03/09/2026
 
@@ -35,7 +36,6 @@ Lista bruta do que ainda está em aberto. O contexto de cada item está no `PROG
 
 - **Caso `failed` com o PDF pronto não tem caminho de reenvio**: a `form-submit` recusa caso finalizado (409) e o worker não reprocessa. Com as novas tentativas do e-mail fica mais raro, mas um SMTP fora do ar por mais de ~20 s ainda deixa o cliente pagante sem nada. Falta um reenvio (manual ou automático) que use o PDF já registrado em `generated_documents`. → Sessão de 08/10/2026 (teste ponta a ponta pelo questionário)
 - **Caso pago parado em `pending` depois de um 503, se o cliente não clicar de novo** — a webhook já respondeu 200 e não volta a tentar; o caso fica visível (503 na tela, `[entrega] pipeline_*` e `devolvido` no log), mas sem alerta nem varredura. Mesma família do #6 (fila durável): uma varredura de casos pagos em `pending` ou um alerta resolveria. → Sessão de 09/10/2026 (revisão final da entrega única)
-- **#26 `.env.local` sobrescreve variáveis reais de ambiente no Express** (`override: true`) — corrigir e documentar a regra no `CLAUDE.md`. → Sessão de 18/09/2026
 - **Ninguém fica sabendo quando um caso pago vai a `failed`** — nem o Klaus (só pelo log do contêiner) nem o cliente (pagou e não recebe nada, nem aviso). Falta um alerta ao operador e, talvez, um e-mail ao cliente. → Sessão de 13–15/10/2026 (análise dos dois casos)
 - **#6 Sem fila durável no pipeline** — processo morto entre `202` e `finish` deixa o caso em `generating`. → Sessão de 31/08/2026
 - **Caminho legado do `202`** — pipeline respondendo `200` deixa `document_status` preso em `generating`. → Sessão de 09/09/2026 ("Ficou de fora")
@@ -91,16 +91,13 @@ Spec e plano de 2026-12-24.
 
 Decisões jurídicas do Klaus primeiro; o pipeline só chega ao cliente depois do #11.
 
-- **Criar o registro DMARC do domínio** — `_dmarc.amorecorrer.com` não existe (conferido em 27/12/2026). TXT `v=DMARC1; p=none;` no DNS, pelo Klaus, antes do lançamento. → Sessão de 26–27/12/2026
 - *Menor:* o enchimento sobre o art. 281-A (prazo da defesa, fora de discussão) voltou no teste de 07/10, depois de 0 em 60 peças nas rodadas de 05/10, e de novo no de 08/10 (ausente no de 09/10). → Sessão de 07/10/2026
 - **Cliente que dirigia, mas não é o dono do carro** (o filho com o carro do pai): a notificação vem no nome do dono e a peça sai no nome de quem preencheu, que ainda não foi indicado como condutor. Questão de legitimidade, com o rito da indicação no CONTRAN (não conferido). *Decisão do Klaus.* → Sessão de 05/10/2026 (relato e condutor)
 - **Confirmar com um auto real a dica do campo "Vel. considerada"** (texto genérico hoje) e se todo auto de radar do RJ imprime a considerada. → Sessão de 30/09/2026 (velocidade considerada)
 - **Tese de "estado de necessidade" sem norma** — pedida pelo cliente, a IA deixou de citar o Código Penal (a conferência recusou) mas manteve o argumento de que "afasta a culpabilidade". A conferência olha citações, não teses. *Decisão do Klaus* se a tese pode entrar numa defesa de trânsito. → Sessão de 29/09/2026 (base legal do CTB)
 - *Menor:* a peça citou "art. 281, inciso I" — o inciso é do parágrafo único; a conferência não pega dispositivo errado dentro de artigo certo. → Sessão de 13–15/10/2026
-- **"Modo sem IA" chega ao cliente** — com `DEEPSEEK_API_KEY` vazia, o worker gera um PDF-placeholder e o envia; em produção deveria falhar, como já faz o SMTP. Pré-existente, apontado na revisão final. → Sessão de 29/09/2026 (base legal do CTB)
 - **Ferramenta de consulta ao CTB (caminho B)** — descartada por ora (teste de 26/09); voltaria só com uma busca de descoberta melhor que a atual (trecho exato). → Sessão de 26/09/2026 (spike: contexto × ferramenta)
 - *Menor:* conferência não confere o 29 em "arts. 280, § 2º, e 29", nem lê "art 29" sem ponto; base com JSON de forma errada sai como erro genérico (o caso vai a `failed` do mesmo jeito). → Sessão de 29/09/2026 (base legal do CTB)
-- *Menor:* o CPF aparece só com dígitos no corpo da peça quando o modelo o repete ("11144477735"); o fecho já formata. → Sessão de 25/09/2026 (peça limpa)
 
 ## Produto e formulário
 
@@ -112,10 +109,7 @@ Decisões jurídicas do Klaus primeiro; o pipeline só chega ao cliente depois d
 - **Texto do `ComoFunciona` na home contradiz o fluxo novo**: ainda diz "01 Pagamento… a única parte que depende de você é o formulário" — e agora o fluxo começa pela foto da notificação. Precisa de texto novo do Klaus. → Sessão de 08/10/2026 (revisão final)
 - **O resumo do questionário não mostra a advertência** que a peça pede (considerada abaixo da permitida no inciso I; infração leve ou média fora do art. 218). É o texto da spec; sugestão: diagnosticar a advertência pela natureza da infração. → Sessão de 08/10/2026 (revisão final) A gravidade já é conhecida antes do pagamento quando o cliente escolhe da lista (`src/data/enquadramentos.json`). → Sessão de 15–17/10/2026
 - **Achados menores da revisão final do questionário:**
-  - acessibilidade: grupos de opções e a data do passo 2 sem nome acessível, erro não ligado ao campo (`aria-describedby`), um título repetido e um anúncio duplo para leitor de tela;
   - rascunho do formulário: o aviso "Rascunho guardado" aparece logo ao chegar do questionário, e "Limpar" apaga as respostas, que voltam ao recarregar;
-  - o questionário não barra velocidade acima de 400 km/h, como o formulário faz;
-  - o teste do fuso (`hojeLocal`) não pega o erro numa máquina em UTC: fixar `TZ` no teste;
   - as respostas no navegador nunca expiram (incluem o relato de quem não comprou);
   - rascunho do formulário anterior ao deploy teria relato sem a escolha de versão (hoje não existe nenhum, o site não está no ar).
   → Sessão de 08/10/2026 (revisão final)
@@ -123,9 +117,8 @@ Decisões jurídicas do Klaus primeiro; o pipeline só chega ao cliente depois d
 
 ## Repositório e testes
 
-- **Atualizar o `src/integrations/supabase/types.ts`** — os tipos gerados do banco estão desatualizados: em `form_submissions` faltam `cliente_conduzia`, `data_limite_protocolo`, `velocidade_considerada` e `verificacao_medidor` (conferido contra o banco local em 17/10/2026; só `codigo_enquadramento` foi acrescentado à mão, em 16/10/2026), e as outras tabelas e funções (radar, `reservar_entrega`, `devolver_entrega`) também não foram conferidas. Regerar com `npx supabase gen types typescript --local > src/integrations/supabase/types.ts` (ou `--project-id` contra a nuvem) e conferir que o build e o `tsc` não pioram. → Sessão de 15–17/10/2026 (enquadramento por lista)
 - *Menor:* o campo de enquadramento (`CampoEnquadramento`) não tem teste de componente — o projeto não tem biblioteca para isso; a verificação foi no navegador (7 situações, incluindo lista bloqueada e lista atrasada). → Sessão de 15–17/10/2026 (enquadramento por lista)
-- *Menores da revisão final do enquadramento por lista:* as setas não rolam a lista (falta `scrollIntoView` na opção ativa); o rótulo do cartão "Escolhido" não fica associado ao botão "Trocar"; falha passageira da lista zera o código e o rascunho o perde (o amparo canônico continua enquadrando); amparo de caput ("Art. 218") com código do mesmo artigo descarta o código mais específico; o extrator não exige consumir a linha inteira (`fullmatch`) e o teste das 439 linhas usa o mesmo regex de `linhas()`; o `CLAUDE.md` ainda diz "`EXTRAS_POR_ARTIGO`, hoje só o art. 61 no 218" antes de citar o 163. → Sessão de 15–17/10/2026 (enquadramento por lista)
+- *Menores da revisão final do enquadramento por lista:* falha passageira da lista zera o código e o rascunho o perde (o amparo canônico continua enquadrando); amparo de caput ("Art. 218") com código do mesmo artigo descarta o código mais específico; o extrator não exige consumir a linha inteira (`fullmatch`) e o teste das 439 linhas usa o mesmo regex de `linhas()`; o `CLAUDE.md` ainda diz "`EXTRAS_POR_ARTIGO`, hoje só o art. 61 no 218" antes de citar o 163. → Sessão de 15–17/10/2026 (enquadramento por lista)
 - **Branch `chore/limpeza-dependencias`** não mergeada. → Sessão de 20/09/2026
 - **`tests/edge-functions/README.md` desatualizado**; nenhum script cobre PDF ou e-mail; sem suíte automatizada do fluxo. → Próximos passos › Fora do caminho crítico
 - **`deno check` da `stripe-webhook`: 2 erros de tipo antigos** — `apiVersion: "2023-08-16"` contra os tipos do `stripe@12.16.0` (que só aceitam `2022-11-15`) e o `Uint8Array` passado ao `constructEventAsync`. A função roda; só a checagem reclama. → Sessão de 15/12/2026
