@@ -123,6 +123,9 @@ Detalhe de cada um na entrada de sessão correspondente, ao fim do arquivo.
 - **Registros de auditoria:** ficam até o cliente pedir a exclusão dos dados (decisão do Klaus). Nada se apaga por prazo, e a seção 6 da política de privacidade passou a dizer isso (texto aprovado).
 - **`CASO_88d7b30d…` (teste de 29/10):** o Klaus mandou apagar. O PDF saiu do bucket; as linhas do banco ainda não (`PENDENCIAS.md`).
 - **Passageiro:** o questionário vai perguntar se o cliente estava no carro (opção A: terceira resposta na mesma pergunta). Spec e plano de 2026-12-27.
+  - **Peça:** `REGRA_CONDUTOR_PASSAGEIRO` — o que ele viu é "O autuado afirma ter visto…". Três rodadas no DeepSeek: a primeira deixou "Segundo quem conduzia o veículo, ________." em 4 de 10; a segunda contou quem dirigia em 3 de 20; com a versão final, 58 peças de passageiro, todas com a atribuição certa, nenhuma dizendo quem dirigia ou que ele era passageiro. Os relatos sem passageiro ficaram como antes.
+  - **Site:** três respostas no questionário e no formulário, em uma coluna; aviso de indicar o condutor nas duas respostas "não". Conferido no navegador, com o envio interceptado.
+  - **Testes:** 304 no pipeline, 205 no `radar:test`, 53 de RLS no banco local com a migration aplicada. **Nada publicado na nuvem ainda.**
 
 ## Sessão de 24/12/2026 (correção) — Quem dirigia e "art. 218 do Código" (branch `feat/ocr-notificacao`)
 
