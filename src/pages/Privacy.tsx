@@ -8,7 +8,7 @@ import PageShell from '../components/PageShell';
  * ter sido atualizada HOJE, todo dia. Numa página de termos isso não é um
  * detalhe de UI: é uma afirmação falsa num documento jurídico.
  */
-const ULTIMA_ATUALIZACAO = '18 de agosto de 2026';
+const ULTIMA_ATUALIZACAO = '27 de dezembro de 2026';
 
 const Privacy = () => {
   return (
@@ -100,13 +100,11 @@ const Privacy = () => {
 
             <section>
               <h2 className="legal__h2">6. Retenção de Dados</h2>
-              <p>Mantemos seus dados pelo período necessário para:</p>
-              <ul className="legal__list">
-                <li>Prestação do serviço contratado</li>
-                <li>Cumprimento de obrigações legais (até 5 anos)</li>
-                <li>Exercício de direitos em processos judiciais</li>
-                <li>Finalidades específicas mediante consentimento</li>
-              </ul>
+              <p>
+                Guardamos seus dados, a peça gerada e o registro de como ela foi elaborada até que
+                você peça a exclusão. Depois do pedido, mantemos apenas o que a lei nos obrigar a
+                guardar.
+              </p>
             </section>
 
             <section>

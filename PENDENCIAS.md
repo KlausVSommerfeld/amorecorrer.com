@@ -31,7 +31,7 @@ Lista bruta do que ainda está em aberto. O contexto de cada item está no `PROG
 
 ## Robustez do fluxo
 
-- **`CASO_88d7b30d…` (teste de 29/10) em `failed` com o PDF pronto**, pelo Norton. Reenviar à mão (como o `363f` em 15/10) (o Norton foi resolvido em 24/12/2026), ou apagar. *Decisão do Klaus.* → Sessão de 29/11/2026
+- **Apagar o `CASO_88d7b30d…` do banco** (teste de 29/10, em `failed`) — decidido pelo Klaus em 26/12/2026. O PDF já saiu do bucket; faltam as linhas, nesta ordem: `generated_documents`, `dispatches`, `stripe_sessions` (leva `form_submissions` e o log do radar em cascata). A confirmação do conector da Supabase expirou duas vezes. → Sessão de 26/12/2026
 
 - **Caso `failed` com o PDF pronto não tem caminho de reenvio**: a `form-submit` recusa caso finalizado (409) e o worker não reprocessa. Com as novas tentativas do e-mail fica mais raro, mas um SMTP fora do ar por mais de ~20 s ainda deixa o cliente pagante sem nada. Falta um reenvio (manual ou automático) que use o PDF já registrado em `generated_documents`. → Sessão de 08/10/2026 (teste ponta a ponta pelo questionário)
 - **Caso pago parado em `pending` depois de um 503, se o cliente não clicar de novo** — a webhook já respondeu 200 e não volta a tentar; o caso fica visível (503 na tela, `[entrega] pipeline_*` e `devolvido` no log), mas sem alerta nem varredura. Mesma família do #6 (fila durável): uma varredura de casos pagos em `pending` ou um alerta resolveria. → Sessão de 09/10/2026 (revisão final da entrega única)
@@ -84,15 +84,14 @@ Spec e plano de 2026-10-23; branch `feat/ocr-notificacao`. Nada vai ao ar antes 
 
 Spec e plano de 2026-12-24.
 
-- **Prazo de guarda dos registros** — hoje não se apagam. *Decisão do Klaus* (a política fala em "até 5 anos" para obrigações legais). → Sessão de 24/12/2026
-- **Privacidade** — citar o registro no texto da política, junto do item da DeepSeek; e um pedido de exclusão precisa apagar a pasta `<case_id>/` inteira do bucket. → Sessão de 24/12/2026
+- **Privacidade e exclusão a pedido** — os registros ficam até o cliente pedir a exclusão dos dados (decisão do Klaus, 26/12/2026). A seção 6 da política já diz isso (27/12/2026); convém um advogado conferir a guarda sem prazo antes do lançamento. Falta o roteiro de exclusão: a pasta `<case_id>/` inteira do bucket e as linhas do banco. → Sessão de 24/12/2026
 - *Menores da revisão final:* rascunho cortado pelo limite de tokens não entra no registro (`texto_da_resposta` lança antes; só fica o motivo da falha); `upload_to_storage` não tem teste próprio (os testes do worker a substituem), e uma quebra ali só apareceria como aviso no log. → Sessão de 24/12/2026
 
 ## A peça (pipeline)
 
 Decisões jurídicas do Klaus primeiro; o pipeline só chega ao cliente depois do #11.
 
-- **Fato visto por um passageiro sai atribuído ao condutor** — "eu estava no carona e vi a placa pichada" vira "Segundo quem conduzia o veículo, a placa estava pichada" (10 de 10 na rodada de 24/12/2026). Não identifica ninguém, mas atribui a fala à pessoa errada. Dois ajustes da regra não resolveram. → Sessão de 24/12/2026 (correção)
+- **Fato visto por um passageiro sai atribuído ao condutor** — "eu estava no carona e vi a placa pichada" vira "Segundo quem conduzia o veículo, a placa estava pichada" (10 de 10 na rodada de 24/12/2026). Não identifica ninguém, mas atribui a fala à pessoa errada. Dois ajustes da regra não resolveram. → Sessão de 24/12/2026 (correção) Decidido em 27/12/2026: o questionário vai perguntar se o cliente era passageiro (spec e plano de 2026-12-27).
 - *Menor:* o enchimento sobre o art. 281-A (prazo da defesa, fora de discussão) voltou no teste de 07/10, depois de 0 em 60 peças nas rodadas de 05/10, e de novo no de 08/10 (ausente no de 09/10). → Sessão de 07/10/2026
 - **Cliente que dirigia, mas não é o dono do carro** (o filho com o carro do pai): a notificação vem no nome do dono e a peça sai no nome de quem preencheu, que ainda não foi indicado como condutor. Questão de legitimidade, com o rito da indicação no CONTRAN (não conferido). *Decisão do Klaus.* → Sessão de 05/10/2026 (relato e condutor)
 - **Confirmar com um auto real a dica do campo "Vel. considerada"** (texto genérico hoje) e se todo auto de radar do RJ imprime a considerada. → Sessão de 30/09/2026 (velocidade considerada)

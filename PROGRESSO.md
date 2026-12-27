@@ -118,6 +118,12 @@ Detalhe de cada um na entrada de sessão correspondente, ao fim do arquivo.
 - **Dois conjuntos de `.env`** (pendência 13) — decidir o canônico e apagar o outro.
 - **`tests/edge-functions/README.md` desatualizado** — e nenhum dos quatro scripts cobre PDF ou e-mail.
 
+## Sessão de 26–27/12/2026 — Decisões sobre os casos e os registros (branch `feat/ocr-notificacao`)
+
+- **Registros de auditoria:** ficam até o cliente pedir a exclusão dos dados (decisão do Klaus). Nada se apaga por prazo, e a seção 6 da política de privacidade passou a dizer isso (texto aprovado).
+- **`CASO_88d7b30d…` (teste de 29/10):** o Klaus mandou apagar. O PDF saiu do bucket; as linhas do banco ainda não (`PENDENCIAS.md`).
+- **Passageiro:** o questionário vai perguntar se o cliente estava no carro (opção A: terceira resposta na mesma pergunta). Spec e plano de 2026-12-27.
+
 ## Sessão de 24/12/2026 (correção) — Quem dirigia e "art. 218 do Código" (branch `feat/ocr-notificacao`)
 
 Os dois defeitos que o registro de auditoria mostrou no `CASO_571a063f…`.
