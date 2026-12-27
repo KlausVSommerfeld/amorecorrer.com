@@ -58,6 +58,11 @@ const CampoEnquadramento = ({ id, rotulo, amparo, codigo, aoMudar }: Props) => {
     if (codigo && (falhou || (itens && !escolhido))) aoMudar(amparo, '');
   }, [codigo, falhou, itens, escolhido, amparo, aoMudar]);
 
+  // As setas levam a opção ativa para dentro da parte visível da lista.
+  useEffect(() => {
+    if (aberto) document.getElementById(`${listaId}-${ativo}`)?.scrollIntoView({ block: 'nearest' });
+  }, [aberto, ativo, listaId]);
+
   const resultados = useMemo(() => (itens ? buscarEnquadramentos(termo, itens) : []), [itens, termo]);
   const naoEncontroIdx = resultados.length;
   const mostrarLista = aberto && termo.trim() !== '';
@@ -141,8 +146,8 @@ const CampoEnquadramento = ({ id, rotulo, amparo, codigo, aoMudar }: Props) => {
   if (modo === 'escolhido') {
     return (
       <div>
-        <span className="form-label">{rotulo}</span>
-        <div className="enq__escolhido">
+        <span className="form-label" id={`${dicaId}-rotulo`}>{rotulo}</span>
+        <div className="enq__escolhido" id={`${dicaId}-item`}>
           <span className="enq__codigo">{codigo}</span>
           <span className="enq__descricao">{escolhido?.descricao ?? ''}</span>
           <span className="enq__dispositivo">
@@ -150,7 +155,8 @@ const CampoEnquadramento = ({ id, rotulo, amparo, codigo, aoMudar }: Props) => {
           </span>
         </div>
         <p className="form-hint">Confira se é a mesma descrição da sua notificação.</p>
-        <button ref={trocarRef} type="button" id={id} className="enq__acao" onClick={trocar}>Trocar</button>
+        <button ref={trocarRef} type="button" id={id}
+          aria-describedby={`${dicaId}-rotulo ${dicaId}-item`} className="enq__acao" onClick={trocar}>Trocar</button>
       </div>
     );
   }

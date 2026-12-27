@@ -47,9 +47,9 @@ const Resumo = ({ r, aoRevisar, aoVencer }: { r: RespostasQuestionario; aoRevisa
         </span>
       </section>
 
-      <section className="mb-6" aria-labelledby="resumo-pedidos">
-        <h2 id="resumo-pedidos" className="fieldset__name">O que a defesa vai pedir</h2>
-        <p className="mt-2">{d.texto}</p>
+      {/* Sem título próprio: o da página já é "O que a sua defesa vai pedir". */}
+      <section className="mb-6">
+        <p>{d.texto}</p>
         {d.destaque && <p className="mt-2 font-semibold">{d.destaque}</p>}
         {d.complemento && <p className="mt-2">{d.complemento}</p>}
       </section>

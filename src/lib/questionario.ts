@@ -5,7 +5,7 @@
  * trocam respostas) e apagadas depois do envio do formulário. Toda função recebe
  * o armazenamento por parâmetro: bloqueado ou cheio, nada lança, e o fluxo segue.
  */
-import { consideradaMaiorQueAferida } from './velocidade.ts'
+import { VELOCIDADE_MAXIMA, consideradaMaiorQueAferida, velocidadeAltaDemais } from './velocidade.ts'
 
 export type Armazenamento = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 
@@ -171,6 +171,10 @@ export function erroDoPasso(passo: 1 | 2 | 3 | 4 | 5, r: RespostasQuestionario, 
       return r.cliente_conduzia ? null : 'Marque uma das opções.'
     case 4:
       if (!r.multa_de_radar) return 'Marque uma das opções.'
+      if (r.multa_de_radar === 'sim' &&
+          [r.velocidade_permitida, r.velocidade_aferida, r.velocidade_considerada].some(velocidadeAltaDemais)) {
+        return `Confira as velocidades: acima de ${VELOCIDADE_MAXIMA} km/h não passa por um caso real.`
+      }
       if (r.multa_de_radar === 'sim' && consideradaMaiorQueAferida(r.velocidade_aferida, r.velocidade_considerada)) {
         return 'A velocidade considerada não pode ser maior que a aferida. Confira os números no auto.'
       }

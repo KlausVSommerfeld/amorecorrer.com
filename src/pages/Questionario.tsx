@@ -6,7 +6,7 @@ import PageShell from '../components/PageShell';
 import AjudaSemVersao from '../components/questionario/AjudaSemVersao';
 import PrazoVencido from '../components/questionario/PrazoVencido';
 import Resumo from '../components/questionario/Resumo';
-import { DEFESA_PREVIA, ESTAGIOS } from '../lib/estagios';
+import { DEFESA_PREVIA, ESTAGIOS, tituloDoPrazoVencido } from '../lib/estagios';
 import {
   CHAVE_ATUAL, OPCOES_CONDUCAO, RESPOSTAS_VAZIAS, armazenamentoDoNavegador, diasAteDataLimite, erroDoPasso,
   gravarRespostas, lerRespostas, naoDirigia, telaInicial, type RespostasQuestionario, type Tela,
@@ -81,11 +81,19 @@ const Questionario = () => {
   };
   const voltar = () => { setErro(null); if (typeof tela === 'number' && tela > 1) setTela((tela - 1) as Tela); };
 
-  const invalido = Boolean(erro);
+  // No passo 4 o erro pode ser das velocidades, com o grupo já respondido.
+  const erroDeVelocidade = tela === 4 && Boolean(erro) && r.multa_de_radar !== '';
+  const invalido = Boolean(erro) && !erroDeVelocidade;
+  // O título da página é a pergunta: dá nome ao grupo de opções e à data.
+  const grupo = {
+    'aria-labelledby': 'q-titulo',
+    'aria-invalid': invalido,
+    'aria-describedby': invalido ? 'q-erro' : undefined,
+  };
   const lida = (campo: keyof RespostasDaLeitura) =>
     veioDaLeitura(r[campo], guardada?.respostas[campo]) ? <EtiquetaLida /> : null;
   const titulo =
-    tela === 'resumo' ? 'O que a sua defesa vai pedir' : tela === 'vencido' ? 'Prazo' : TITULOS[tela];
+    tela === 'resumo' ? 'O que a sua defesa vai pedir' : tela === 'vencido' ? tituloDoPrazoVencido(r.estagio) : TITULOS[tela];
 
   return (
     <PageShell>
@@ -100,7 +108,7 @@ const Questionario = () => {
                 </span>
               </div>
             )}
-            <h1 ref={tituloRef} tabIndex={-1} className="page__title">{titulo}</h1>
+            <h1 id="q-titulo" ref={tituloRef} tabIndex={-1} className="page__title">{titulo}</h1>
           </div>
 
           {tela === 'resumo' && <Resumo r={r} aoRevisar={() => setTela(1)} aoVencer={() => setTela('vencido')} />}
@@ -109,7 +117,7 @@ const Questionario = () => {
           {typeof tela === 'number' && (
             <form onSubmit={(e) => { e.preventDefault(); continuar(); }} noValidate>
               {tela === 1 && (
-                <div className="choice-group" role="radiogroup" aria-invalid={invalido}>
+                <div className="choice-group" role="radiogroup" {...grupo}>
                   {ESTAGIOS.map((e, i) => (
                     <Opcao key={e.valor} id={i === 0 ? 'q-campo' : undefined} nome="estagio" valor={e.valor}
                       atual={r.estagio} rotulo={e.nome} descricao={e.descricao} invalido={invalido}
@@ -123,7 +131,7 @@ const Questionario = () => {
                 <div>
                   <input type="date" id="q-campo" className="form-input max-w-xs" value={r.data_limite}
                     onChange={(e) => mudar('data_limite', e.target.value)} aria-invalid={invalido}
-                    aria-describedby="q-dica" />
+                    aria-labelledby="q-titulo" aria-describedby={invalido ? 'q-erro q-dica' : 'q-dica'} />
                   <p className="form-hint" id="q-dica">
                     {r.estagio === DEFESA_PREVIA
                       ? 'Na notificação de autuação, é a data-limite para apresentar defesa prévia ou indicar o condutor.'
@@ -135,7 +143,7 @@ const Questionario = () => {
 
               {tela === 3 && (
                 <div>
-                  <div className="choice-group md:grid-cols-1" role="radiogroup" aria-invalid={invalido}>
+                  <div className="choice-group md:grid-cols-1" role="radiogroup" {...grupo}>
                     {OPCOES_CONDUCAO.map((o, i) => (
                       <Opcao key={o.valor} id={i === 0 ? 'q-campo' : undefined} nome="cliente_conduzia" valor={o.valor}
                         atual={r.cliente_conduzia} rotulo={o.rotulo} invalido={invalido}
@@ -158,7 +166,7 @@ const Questionario = () => {
 
               {tela === 4 && (
                 <div>
-                  <div className="choice-group" role="radiogroup" aria-invalid={invalido}>
+                  <div className="choice-group" role="radiogroup" {...grupo}>
                     <Opcao id="q-campo" nome="multa_de_radar" valor="sim" atual={r.multa_de_radar} rotulo="Sim"
                       invalido={invalido} aoEscolher={(v) => mudar('multa_de_radar', v)} />
                     <Opcao nome="multa_de_radar" valor="nao" atual={r.multa_de_radar} rotulo="Não"
@@ -180,6 +188,7 @@ const Questionario = () => {
                         <div key={campo}>
                           <label className="form-label" htmlFor={`q-${campo}`}>{rotulo}{lida(campo)}</label>
                           <input id={`q-${campo}`} inputMode="numeric" className="form-input" placeholder="km/h"
+                            aria-invalid={erroDeVelocidade} aria-describedby={erroDeVelocidade ? 'q-erro' : undefined}
                             value={r[campo]} onChange={(e) => mudar(campo, digitos(e.target.value))} />
                         </div>
                       ))}
@@ -189,7 +198,7 @@ const Questionario = () => {
               )}
 
               {tela === 5 && (
-                <div className="choice-group" role="radiogroup" aria-invalid={invalido}>
+                <div className="choice-group" role="radiogroup" {...grupo}>
                   <Opcao id="q-campo" nome="versao" valor="propria" atual={r.versao} rotulo="Quero contar o que aconteceu"
                     invalido={invalido} aoEscolher={(v) => mudar('versao', v)} />
                   {r.versao === 'propria' && (
@@ -211,7 +220,7 @@ const Questionario = () => {
                 </div>
               )}
 
-              {erro && <p className="form-error mt-3" role="alert">{erro}</p>}
+              {erro && <p id="q-erro" className="form-error mt-3" role="alert">{erro}</p>}
 
               <div className="mt-6 flex flex-wrap gap-4">
                 <button type="submit" className="btn btn--solid">Continuar</button>

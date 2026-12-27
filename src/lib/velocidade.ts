@@ -12,3 +12,11 @@ export function consideradaMaiorQueAferida(aferida: string, considerada: string)
   if (!Number.isFinite(na) || !Number.isFinite(nc)) return false
   return nc > na
 }
+
+/** Folga para qualquer caso real; barra o dígito repetido sem querer ("999"), que
+ *  iria inteiro para a peça. */
+export const VELOCIDADE_MAXIMA = 400
+
+export function velocidadeAltaDemais(valor: string): boolean {
+  return Number(valor.trim()) > VELOCIDADE_MAXIMA
+}

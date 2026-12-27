@@ -7,6 +7,9 @@ import {
 } from './questionario.ts'
 import { DEFESA_PREVIA } from './estagios.ts'
 
+// Numa máquina em UTC, o teste de `hojeLocal` não pegaria a troca por `toISOString()`.
+process.env.TZ = 'America/Sao_Paulo'
+
 class Memoria implements Armazenamento {
   m = new Map<string, string>()
   getItem(k: string) { return this.m.has(k) ? this.m.get(k)! : null }
@@ -79,6 +82,7 @@ test('objeto de outra versão ou malformado é descartado', () => {
 
 test('hoje é a data local, não a UTC (23h30 em Brasília ainda é o mesmo dia)', () => {
   const noite = new Date(2026, 9, 30, 23, 30)
+  assert.equal(noite.toISOString().slice(0, 10), '2026-10-31')
   assert.equal(hojeLocal(noite), '2026-10-30')
   assert.equal(diasAteDataLimite('2026-10-30', noite), 0)
 })
@@ -125,6 +129,17 @@ test('erros de cada passo, com os textos da spec', () => {
     'Conte o que aconteceu ou escolha a defesa pelos dados do auto.')
   for (const p of [1, 2, 3, 4, 5] as const) assert.equal(erroDoPasso(p, R), null)
   assert.equal(erroDoPasso(5, { ...v, versao: 'sem_versao' }), null)
+})
+
+test('velocidade acima de 400 km/h é recusada, como no formulário', () => {
+  const alta = 'Confira as velocidades: acima de 400 km/h não passa por um caso real.'
+  const radar = { ...RESPOSTAS_VAZIAS, multa_de_radar: 'sim' as const }
+  for (const campo of ['velocidade_permitida', 'velocidade_aferida', 'velocidade_considerada'] as const) {
+    assert.equal(erroDoPasso(4, { ...radar, [campo]: '401' }), alta)
+    assert.equal(erroDoPasso(4, { ...radar, [campo]: '400' }), null)
+  }
+  // Sem radar, as velocidades escondidas não travam o passo.
+  assert.equal(erroDoPasso(4, { ...radar, multa_de_radar: 'nao', velocidade_aferida: '999' }), null)
 })
 
 test('campos do formulário a partir das respostas', () => {

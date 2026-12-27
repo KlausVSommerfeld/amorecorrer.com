@@ -18,3 +18,9 @@ export const ESTAGIOS = [
       'O papel diz "notificação de penalidade" e traz o valor a pagar. A peça vai para a Junta Administrativa de Recursos de Infrações.'
   }
 ] as const
+
+/** Tela de prazo vencido do questionário: o título é o `h1` da página, que recebe o foco e é lido ao abrir a tela. */
+export const tituloDoPrazoVencido = (estagio: string) =>
+  estagio === RECURSO_JARI
+    ? 'O prazo para recorrer à JARI passou.'
+    : 'O prazo da defesa prévia passou, mas o processo não acabou.'

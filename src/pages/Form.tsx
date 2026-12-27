@@ -18,7 +18,7 @@ import {
   paraCamposDoFormulario
 } from '../lib/questionario';
 import AjudaSemVersao from '../components/questionario/AjudaSemVersao';
-import { consideradaMaiorQueAferida } from '../lib/velocidade';
+import { VELOCIDADE_MAXIMA, consideradaMaiorQueAferida, velocidadeAltaDemais } from '../lib/velocidade';
 import CampoEnquadramento from '../components/CampoEnquadramento';
 import EtiquetaLida from '../components/EtiquetaLida';
 import PageShell from '../components/PageShell';
@@ -666,9 +666,8 @@ const Form = () => {
      * dígito repetido sem querer.
      */
     for (const campo of ['velocidade_permitida', 'velocidade_aferida', 'velocidade_considerada'] as const) {
-      const bruto = formData[campo].trim();
-      if (bruto && Number(bruto) > 400) {
-        newErrors[campo] = 'Confira este valor: acima de 400 km/h não passa por um caso real.';
+      if (velocidadeAltaDemais(formData[campo])) {
+        newErrors[campo] = `Confira este valor: acima de ${VELOCIDADE_MAXIMA} km/h não passa por um caso real.`;
       }
     }
 
