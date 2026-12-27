@@ -120,14 +120,30 @@ REGRA_CONDUTOR_NAO = (
     " Não atribua a direção do veículo ao autuado nem a qualquer outra pessoa, mesmo que o "
     "relato diga quem dirigia: não escreva o nome, o parentesco nem a relação dessa pessoa com "
     "o autuado, e não diga que o autuado não dirigia nem onde ele estava. Esta regra "
-    "prevalece sobre a de narrar o relato. O que o relato contar que essa pessoa viu, fez ou disse continua nos fatos, sem "
-    "identificá-la: comece por \"Segundo quem conduzia o veículo, \". Use essa expressão só "
+    "prevalece sobre a de narrar o relato. O que o relato contar que essa pessoa viu, fez ou "
+    "disse continua nos fatos, sem identificá-la: comece por \"Segundo quem conduzia o veículo, \". Use essa expressão só "
     "quando o relato atribuir o fato a quem dirigia. O que o próprio autuado diz ter visto "
     "(\"eu vi\") entra como \"O autuado afirma ter visto \", mesmo que outra pessoa dirigisse. "
     "Deslocamento contado em primeira pessoa (\"eu estava indo\", \"eu levava\") entra pelo "
     "veículo, nunca pelo autuado: \"o veículo era utilizado para \". Não diga que o autuado "
     "passava, seguia ou levava alguém; não chame o autuado de condutor: refira-se ao veículo e "
     "ao autuado."
+)
+# O cliente respondeu que estava no veículo sem dirigir (spec 2026-12-27). Com a regra
+# do "não", o que ele viu saía como "Segundo quem conduzia o veículo" em 10 de 10 peças.
+# Aqui a atribuição padrão é ele, e "quem conduzia" é a exceção.
+REGRA_CONDUTOR_PASSAGEIRO = (
+    " Se o relato disser quem dirigia, que o autuado não dirigia ou em que lugar do veículo ele "
+    "estava, omita essa parte por inteiro, nos fatos e nos fundamentos, nem argumente com ela: "
+    "não escreva o nome, o parentesco nem a relação de quem dirigia com o autuado, e não "
+    "atribua a direção a ninguém. Esta regra prevalece sobre a de narrar o relato. O resto do "
+    "relato é o que o próprio autuado presenciou. O que ele diz ter visto ou percebido "
+    "é testemunho dele: escreva \"O autuado afirma ter visto \" ou \"O autuado afirma que \", nos "
+    "fatos e nos fundamentos, e nunca o atribua a quem conduzia o veículo. Use \"Segundo quem "
+    "conduzia o veículo, \" somente para o que o relato disser que essa pessoa falou, viu ou "
+    "fez, nunca com linha em branco; se o relato não contar nada dela, não mencione quem "
+    "conduzia. Deslocamento entra pelo veículo, "
+    "nunca pelo autuado: \"o veículo era utilizado para \"; não chame o autuado de condutor."
 )
 
 # As marcas inteiras, com ou sem os sinais e sem distinguir maiúsculas, e depois três
@@ -139,8 +155,12 @@ _MARCAS = re.compile(
 _SINAIS_DE_MARCA = re.compile(r"<{3,}|>{3,}")
 
 
-def regra_condutor(cliente_conduzia: bool | None) -> str:
-    return REGRA_CONDUTOR_SIM if cliente_conduzia is True else REGRA_CONDUTOR_NAO
+def regra_condutor(cliente_conduzia: bool | None, cliente_passageiro: bool | None = None) -> str:
+    if cliente_conduzia is True:
+        return REGRA_CONDUTOR_SIM
+    if cliente_conduzia is False and cliente_passageiro is True:
+        return REGRA_CONDUTOR_PASSAGEIRO
+    return REGRA_CONDUTOR_NAO
 
 
 def limpar_relato(valor: Any) -> str:
@@ -179,6 +199,7 @@ CAMPOS_INTERNOS = frozenset(
         # resposta sobre o condutor só como a regra escolhida (spec 2026-10-05).
         "justificativa",
         "cliente_conduzia",
+        "cliente_passageiro",
         # Prazo de protocolo: vai ao e-mail, não à redação, e competiria com a data
         # da infração (spec 2026-10-07, §6.5).
         "data_limite_protocolo",
@@ -194,6 +215,7 @@ def system_prompt(
     verificacao: Any = None,
     sem_enquadramento: bool = False,
     cliente_conduzia: bool | None = None,
+    cliente_passageiro: bool | None = None,
 ) -> str:
     # As regras do radar só entram quando há bloco: sem ele, qualquer menção
     # ao tema no prompt bastou para o modelo discutir o tema (24/09/2026).
@@ -204,7 +226,7 @@ def system_prompt(
         + REGRA_ENQUADRAMENTO
         + REGRA_RELATO
         + REGRA_LOCAL
-        + regra_condutor(cliente_conduzia)
+        + regra_condutor(cliente_conduzia, cliente_passageiro)
         + (REGRA_SEM_ENQUADRAMENTO if sem_enquadramento else "")
         + (REGRAS_RADAR if com_bloco else "")
     )

@@ -510,6 +510,28 @@ class TestRemoverFrasesDeQuemDirigia(unittest.TestCase):
                 pars, n = remover_frases_de_quem_dirigia([f"O auto é irregular. {frase} A placa é ilegível."])
                 self.assertEqual((pars, n), (["O auto é irregular. A placa é ilegível."], 1))
 
+    def test_autuado_como_passageiro_sai(self):
+        # Dizer que ele era passageiro é dizer que não dirigia (spec 2026-12-27).
+        for frase in ("O autuado estava no banco do carona.", "O autuado era passageiro do veículo.",
+                      "Na condição de passageiro, o autuado viu a placa.",
+                      "A autuada, que estava no banco do passageiro, viu a placa.",
+                      "O autuado estava de carona no veículo.",
+                      # Rodada real de 27/12/2026, com a regra do passageiro.
+                      "O autuado afirma que não era ele quem estava ao volante, o que reforça a dúvida.",
+                      "A autuada não estava ao volante.",
+                      "O autuado afirma que não estava no volante.",
+                      "O autuado afirma que presenciou o ocorrido na qualidade de passageiro.",
+                      "Segundo quem conduzia o veículo, ________.",
+                      "Segundo quem conduzia o veículo, o veículo era utilizado para ________."):
+            with self.subTest(frase=frase):
+                self.assertEqual(remover_frases_de_quem_dirigia([f"O auto é irregular. {frase}"]),
+                                 (["O auto é irregular."], 1))
+        for frase in ("Havia um passageiro ferido no veículo.",
+                      "O autuado afirma que havia um passageiro ferido no veículo.",
+                      "O autuado afirma ter visto que a placa estava pichada."):
+            with self.subTest(frase=frase):
+                self.assertEqual(remover_frases_de_quem_dirigia([frase]), ([frase], 0))
+
     def test_fato_sem_identificar_ninguem_fica(self):
         for frase in (
             "Segundo quem conduzia o veículo, a placa de velocidade estava encoberta por uma árvore.",
@@ -574,6 +596,16 @@ class TestResumoDoCliente(unittest.TestCase):
         sem_resposta = {k: v for k, v in self.COMPLETO.items() if k != "cliente_conduzia"}
         for case in (sem_resposta, dict(sem_resposta, cliente_conduzia=None)):
             self.assertNotIn("Quem dirigia", resumo_do_cliente(case))
+
+    def test_passageiro_no_resumo_e_no_aviso(self):
+        case = dict(self.COMPLETO, cliente_conduzia=False, cliente_passageiro=True)
+        self.assertIn("Quem dirigia: outra pessoa (você era passageiro)\n", resumo_do_cliente(case))
+        self.assertIn(AVISO_INDICACAO_CONDUTOR, corpo_do_email(case))
+        for conduzia, passageiro, texto in ((False, False, "outra pessoa"), (False, None, "outra pessoa"),
+                                            (True, True, "você")):
+            with self.subTest(conduzia=conduzia, passageiro=passageiro):
+                c = dict(case, cliente_conduzia=conduzia, cliente_passageiro=passageiro)
+                self.assertIn(f"Quem dirigia: {texto}\n", resumo_do_cliente(c))
 
     def test_velocidades_parciais(self):
         self.assertIn("Velocidade permitida / considerada: 80 / 90 km/h\n",

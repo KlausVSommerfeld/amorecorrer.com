@@ -14,6 +14,7 @@ from prompt import (
     MARCA_ABRE_RELATO,
     MARCA_FECHA_RELATO,
     REGRA_CONDUTOR_NAO,
+    REGRA_CONDUTOR_PASSAGEIRO,
     REGRA_CONDUTOR_SIM,
     REGRA_LOCAL,
     REGRA_RELATO,
@@ -405,6 +406,30 @@ class TestRegrasDoRelato(unittest.TestCase):
                 s = system_prompt(False, cliente_conduzia=valor)
                 self.assertIn(REGRA_CONDUTOR_NAO, s)
                 self.assertNotIn(REGRA_CONDUTOR_SIM, s)
+
+    def test_regra_do_passageiro(self):
+        # Só com "não dirigia" E "era passageiro"; sem a resposta, a regra de sempre.
+        for conduzia, passageiro, regra in (
+            (False, True, REGRA_CONDUTOR_PASSAGEIRO), (False, False, REGRA_CONDUTOR_NAO),
+            (False, None, REGRA_CONDUTOR_NAO), (None, True, REGRA_CONDUTOR_NAO),
+            (True, True, REGRA_CONDUTOR_SIM),
+        ):
+            with self.subTest(conduzia=conduzia, passageiro=passageiro):
+                self.assertEqual(regra_condutor(conduzia, passageiro), regra)
+                self.assertIn(regra, system_prompt(
+                    False, cliente_conduzia=conduzia, cliente_passageiro=passageiro))
+        for trecho in ('"O autuado afirma ter visto "', '"Segundo quem conduzia o veículo, "',
+                       "prevalece sobre a de narrar o relato", "não chame o autuado de condutor",
+                       # Rodada de 27/12/2026: "Segundo quem conduzia o veículo, ________." em 4 de 10.
+                       "não mencione quem conduzia", "nunca com linha em branco",
+                       # Mesma rodada: "quem conduzia o veículo era seu irmão" em 3 de 20.
+                       "omita essa parte por inteiro", "nem argumente com ela"):
+            with self.subTest(trecho=trecho):
+                self.assertIn(trecho, REGRA_CONDUTOR_PASSAGEIRO)
+
+    def test_passageiro_nao_vai_cru_ao_modelo(self):
+        contexto = build_case_context({"nome": "Ana", "cliente_passageiro": True})
+        self.assertNotIn("passageiro", contexto)
 
     def test_textos_do_condutor(self):
         self.assertIn("não o afirme por conta própria", REGRA_CONDUTOR_SIM)

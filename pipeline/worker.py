@@ -320,16 +320,18 @@ async def run_dispatch_pipeline(body_text: str) -> None:
             # A resposta sobre o condutor nunca vai crua ao modelo: escolhe o texto
             # da regra (spec 2026-10-05). Sem resposta, vale a regra do "não".
             conduzia = case.get("cliente_conduzia")
+            passageiro = conduzia is False and case.get("cliente_passageiro") is True
             log.info(
                 "condutor case_id=%s condutor=%s",
                 payload.case_id,
-                "sim" if conduzia is True else "nao" if conduzia is False else "ausente",
+                "passageiro" if passageiro else "sim" if conduzia is True else "nao" if conduzia is False else "ausente",
             )
             sistema = system_prompt(
                 settings.radar_tese_ativa,
                 case.get("verificacao_medidor"),
                 sem_enquadramento=base.enquadramento is None,
                 cliente_conduzia=conduzia if isinstance(conduzia, bool) else None,
+                cliente_passageiro=passageiro,
             )
             registro.sistema, registro.usuario = sistema, usuario
 

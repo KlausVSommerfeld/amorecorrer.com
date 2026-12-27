@@ -127,8 +127,13 @@ _PESSOA = (
 )
 _DIRIGIA = (
     r"(?:dirigia|dirigiu|conduzia|conduziu|guiava|guiou"
-    r"|(?:estava|encontrava-se|ia)\s+(?:ao\s+volante|na\s+direção|dirigindo|conduzindo)"
+    r"|(?:estava|encontrava-se|ia)\s+(?:[an]o\s+volante|na\s+direção|dirigindo|conduzindo)"
     r"|era\s+(?:o|a|quem)\s+(?:condutora?|motorista|dirigia|conduzia))\b"
+)
+_AUTUADO = r"(?:autuad[oa]|recorrente|requerente)"
+_PASSAGEIRO = (
+    r"(?:banco\s+d[eo]\s+(?:carona|passageiro)|(?:era|como|de|na\s+(?:condição|qualidade)\s+de)\s+"
+    r"(?:[oa]\s+)?(?:passageir[oa]|carona))\b"
 )
 _QUEM_DIRIGIA = re.compile(
     # "o filho do autuado conduzia"; "o autuado não conduzia" fica.
@@ -142,7 +147,12 @@ _QUEM_DIRIGIA = re.compile(
     rf"(?:(?:o|a|um|uma)\s+)?(?:(?:seu|sua)\s+)?{_PESSOA}\b"
     # "emprestou o veículo a João", "o veículo foi emprestado a seu vizinho".
     r"|\bemprest(?:ou|ara)\s+(?:o|seu)\s+(?:veículo|carro|automóvel)\b"
-    r"|\b(?:veículo|carro|automóvel)\s+(?:foi|fora|estava|havia\s+sido)\s+emprestado\b",
+    r"|\b(?:veículo|carro|automóvel)\s+(?:foi|fora|estava|havia\s+sido)\s+emprestado\b"
+    # "Segundo quem conduzia o veículo, ________." (rodada real de 27/12/2026).
+    r"|\bsegundo\s+quem\s+conduzia\b[^.]*_{3,}"
+    r"|\bnão\s+(?:era\s+(?:ele|ela|[oa]\s+autuad[oa])\s+quem|estava\s+(?:[an]o\s+volante|na\s+direção))\b"
+    # O autuado como passageiro: o mesmo que dizer que não dirigia (spec 2026-12-27).
+    rf"|\b{_AUTUADO}\b[^.]{{0,60}}\b{_PASSAGEIRO}|\b{_PASSAGEIRO}[^.]{{0,60}}\b{_AUTUADO}\b",
     re.IGNORECASE,
 )
 
@@ -615,6 +625,9 @@ def resumo_do_cliente(case: dict[str, Any]) -> str:
     ]
     velocidades = [(nome, valor) for nome, valor in velocidades if valor]
     conduzia = case.get("cliente_conduzia")
+    quem = "você" if conduzia is True else "outra pessoa" if conduzia is False else ""
+    if conduzia is False and case.get("cliente_passageiro") is True:
+        quem += " (você era passageiro)"
     relato = _txt(case, "justificativa")
     itens = [
         ("Estágio", linha("especie_documento")),
@@ -628,7 +641,7 @@ def resumo_do_cliente(case: dict[str, Any]) -> str:
             "Velocidade " + " / ".join(nome for nome, _ in velocidades),
             " / ".join(valor for _, valor in velocidades) + " km/h" if velocidades else "",
         ),
-        ("Quem dirigia", "você" if conduzia is True else "outra pessoa" if conduzia is False else ""),
+        ("Quem dirigia", quem),
     ]
     linhas = [f"{rotulo}: {valor}" for rotulo, valor in itens if valor]
     if relato:

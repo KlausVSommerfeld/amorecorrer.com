@@ -177,6 +177,15 @@ class TestWorkerRegistro(unittest.TestCase):
         self.assertNotIn("Meu filho dirigia", self.log)
         self.assertEqual(self.finish, [True])
 
+    def test_passageiro_escolhe_a_regra(self):
+        with mock.patch.dict(CASE, cliente_passageiro=True):
+            self.rodar()
+        [d] = self.registros()
+        self.assertIn(prompt.REGRA_CONDUTOR_PASSAGEIRO, d["ia"]["sistema"])
+        self.assertNotIn("cliente_passageiro", d["ia"]["usuario"])
+        self.assertIs(d["dados_do_cliente"]["cliente_passageiro"], True)
+        self.assertIn("condutor=passageiro", self.log)
+
     def test_falha_do_registro_nao_impede_o_email(self):
         def upload(caminho):
             if caminho.endswith(".json"):
