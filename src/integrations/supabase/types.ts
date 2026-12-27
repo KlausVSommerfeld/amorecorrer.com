@@ -44,6 +44,7 @@ export type Database = {
           stripe_session_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           case_id: string
           created_at?: string
@@ -76,7 +77,7 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "stripe_sessions"
             referencedColumns: ["id"]
-          },
+          }
         ]
       }
       form_submissions: {
@@ -86,11 +87,14 @@ export type Database = {
           case_id: string
           cep: string | null
           cidade: string | null
+          cliente_conduzia: boolean | null
+          cliente_passageiro: boolean | null
           cnh: string | null
           codigo_enquadramento: string | null
           cpf: string | null
           created_at: string
           data_infracao: string | null
+          data_limite_protocolo: string | null
           descricao_infracao: string | null
           document_status: string
           document_url: string | null
@@ -118,19 +122,25 @@ export type Database = {
           telefone: string | null
           updated_at: string
           velocidade_aferida: number | null
+          velocidade_considerada: number | null
           velocidade_permitida: number | null
+          verificacao_medidor: Json | null
         }
+        ComputedFields: never
         Insert: {
           amparo_legal?: string | null
           artigo_ctb?: string | null
           case_id: string
           cep?: string | null
           cidade?: string | null
+          cliente_conduzia?: boolean | null
+          cliente_passageiro?: boolean | null
           cnh?: string | null
           codigo_enquadramento?: string | null
           cpf?: string | null
           created_at?: string
           data_infracao?: string | null
+          data_limite_protocolo?: string | null
           descricao_infracao?: string | null
           document_status: string
           document_url?: string | null
@@ -158,7 +168,9 @@ export type Database = {
           telefone?: string | null
           updated_at?: string
           velocidade_aferida?: number | null
+          velocidade_considerada?: number | null
           velocidade_permitida?: number | null
+          verificacao_medidor?: Json | null
         }
         Update: {
           amparo_legal?: string | null
@@ -166,11 +178,14 @@ export type Database = {
           case_id?: string
           cep?: string | null
           cidade?: string | null
+          cliente_conduzia?: boolean | null
+          cliente_passageiro?: boolean | null
           cnh?: string | null
           codigo_enquadramento?: string | null
           cpf?: string | null
           created_at?: string
           data_infracao?: string | null
+          data_limite_protocolo?: string | null
           descricao_infracao?: string | null
           document_status?: string
           document_url?: string | null
@@ -198,7 +213,9 @@ export type Database = {
           telefone?: string | null
           updated_at?: string
           velocidade_aferida?: number | null
+          velocidade_considerada?: number | null
           velocidade_permitida?: number | null
+          verificacao_medidor?: Json | null
         }
         Relationships: [
           {
@@ -207,7 +224,7 @@ export type Database = {
             isOneToOne: true
             referencedRelation: "stripe_sessions"
             referencedColumns: ["case_id"]
-          },
+          }
         ]
       }
       generated_documents: {
@@ -228,6 +245,7 @@ export type Database = {
           stripe_session_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           case_id: string
           created_at?: string
@@ -276,7 +294,7 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "stripe_sessions"
             referencedColumns: ["id"]
-          },
+          }
         ]
       }
       radar_consultas_log: {
@@ -292,6 +310,7 @@ export type Database = {
           revisado_por: string | null
           status: string | null
         }
+        ComputedFields: never
         Insert: {
           case_id: string
           confianca?: string | null
@@ -323,7 +342,7 @@ export type Database = {
             isOneToOne: true
             referencedRelation: "form_submissions"
             referencedColumns: ["case_id"]
-          },
+          }
         ]
       }
       radar_faixas: {
@@ -335,6 +354,7 @@ export type Database = {
           sentido: string
           velocidade_nominal: number | null
         }
+        ComputedFields: never
         Insert: {
           instrument_id: string
           numero_faixa?: string
@@ -358,7 +378,7 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "radar_instruments"
             referencedColumns: ["id"]
-          },
+          }
         ]
       }
       radar_instruments: {
@@ -376,12 +396,13 @@ export type Database = {
           ultimo_resultado: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           data_ultima_verificacao?: string | null
           data_validade?: string | null
           id: string
           local_via?: string | null
-          local_via_norm?: string | null
+          local_via_norm?: never
           municipio?: string | null
           proprietario?: string | null
           snapshot_id?: string | null
@@ -395,7 +416,7 @@ export type Database = {
           data_validade?: string | null
           id?: string
           local_via?: string | null
-          local_via_norm?: string | null
+          local_via_norm?: never
           municipio?: string | null
           proprietario?: string | null
           snapshot_id?: string | null
@@ -411,7 +432,7 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "radar_snapshots"
             referencedColumns: ["id"]
-          },
+          }
         ]
       }
       radar_snapshots: {
@@ -427,6 +448,7 @@ export type Database = {
           storage_path: string | null
           uf: string
         }
+        ComputedFields: never
         Insert: {
           bytes?: number | null
           fetched_at?: string
@@ -451,7 +473,8 @@ export type Database = {
           storage_path?: string | null
           uf?: string
         }
-        Relationships: []
+        Relationships: [
+        ]
       }
       radar_verificacoes: {
         Row: {
@@ -465,6 +488,7 @@ export type Database = {
           resultado: string | null
           tipo_servico: string | null
         }
+        ComputedFields: never
         Insert: {
           ano?: number | null
           data_laudo: string
@@ -494,7 +518,7 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "radar_instruments"
             referencedColumns: ["id"]
-          },
+          }
         ]
       }
       stripe_sessions: {
@@ -509,6 +533,7 @@ export type Database = {
           status: string
           url: string | null
         }
+        ComputedFields: never
         Insert: {
           case_id: string
           created_at?: string
@@ -531,7 +556,8 @@ export type Database = {
           status?: string
           url?: string | null
         }
-        Relationships: []
+        Relationships: [
+        ]
       }
     }
     Views: {
@@ -539,24 +565,38 @@ export type Database = {
     }
     Functions: {
       confirm_dispatch: {
-        Args: { dispatch_key: string; success: boolean }
+        Args: {
+          dispatch_key: string
+          success: boolean
+        }
         Returns: {
           confirmed: boolean
         }[]
       }
       devolver_entrega: {
-        Args: { p_dispatch_key: string }
+        Args: {
+          p_dispatch_key: string
+        }
         Returns: {
           devolvido: boolean
         }[]
       }
       radar_classificar_resultado: {
-        Args: { entrada: string }
+        Args: {
+          entrada: string
+        }
         Returns: string
       }
-      radar_unaccent_imutavel: { Args: { entrada: string }; Returns: string }
+      radar_unaccent_imutavel: {
+        Args: {
+          entrada: string
+        }
+        Returns: string
+      }
       reservar_entrega: {
-        Args: { p_case_id: string }
+        Args: {
+          p_case_id: string
+        }
         Returns: {
           dispatch_key: string
           email: string
@@ -582,130 +622,59 @@ export type Database = {
     }
   }
 }
-
-type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
-
+type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>
 type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
-
-export type Tables<
-  DefaultSchemaTableNameOrOptions extends
-    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
-    | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
-  }
-    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
-        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never) = never,
-> = DefaultSchemaTableNameOrOptions extends {
+export type Tables<DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"]) | {
   schema: keyof DatabaseWithoutInternals
-}
-  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
-      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
-      Row: infer R
-    }
-    ? R
-    : never
-  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
-        DefaultSchema["Views"])
-    ? (DefaultSchema["Tables"] &
-        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
-        Row: infer R
-      }
-      ? R
-      : never
-    : never
-
-export type TablesInsert<
-  DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
-  }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never) = never,
-> = DefaultSchemaTableNameOrOptions extends {
+}, TableName extends DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
-}
-  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
-      Insert: infer I
-    }
-    ? I
-    : never
-  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
-    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
-        Insert: infer I
-      }
-      ? I
-      : never
-    : never
-
-export type TablesUpdate<
-  DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
-  }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never) = never,
-> = DefaultSchemaTableNameOrOptions extends {
+} ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] & DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"]) : never = never> = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
-}
-  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
-      Update: infer U
-    }
-    ? U
-    : never
-  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
-    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
-        Update: infer U
-      }
-      ? U
-      : never
-    : never
-
-export type Enums<
-  DefaultSchemaEnumNameOrOptions extends
-    | keyof DefaultSchema["Enums"]
-    | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
-  }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never) = never,
-> = DefaultSchemaEnumNameOrOptions extends {
+} ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] & DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+  Row: infer R
+} ? R : never : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"]) ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+  Row: infer R
+} ? R : never : never
+export type TablesInsert<DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"] | {
   schema: keyof DatabaseWithoutInternals
-}
-  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
-  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
-    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
-    : never
-
-export type CompositeTypes<
-  PublicCompositeTypeNameOrOptions extends
-    | keyof DefaultSchema["CompositeTypes"]
-    | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
-  }
-    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never) = never,
-> = PublicCompositeTypeNameOrOptions extends {
+}, TableName extends DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
-}
-  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
-  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
-    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
-    : never
-
+} ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] : never = never> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+} ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+  Insert: infer I
+} ? I : never : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"] ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+  Insert: infer I
+} ? I : never : never
+export type TablesUpdate<DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"] | {
+  schema: keyof DatabaseWithoutInternals
+}, TableName extends DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+} ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] : never = never> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+} ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+  Update: infer U
+} ? U : never : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"] ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+  Update: infer U
+} ? U : never : never
+export type Enums<DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"] | {
+  schema: keyof DatabaseWithoutInternals
+}, EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+} ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"] : never = never> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+} ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName] : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"] ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions] : never
+export type CompositeTypes<PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"] | {
+  schema: keyof DatabaseWithoutInternals
+}, CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+} ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"] : never = never> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+} ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName] : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"] ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions] : never
 export const Constants = {
   graphql_public: {
-    Enums: {},
-  },
-  public: {
-    Enums: {},
-  },
+    Enums: {}
+  }, public: {
+    Enums: {}
+  }
 } as const
-
