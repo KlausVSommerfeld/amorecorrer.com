@@ -125,7 +125,7 @@ Detalhe de cada um na entrada de sessão correspondente, ao fim do arquivo.
 - **Passageiro:** o questionário vai perguntar se o cliente estava no carro (opção A: terceira resposta na mesma pergunta). Spec e plano de 2026-12-27.
   - **Peça:** `REGRA_CONDUTOR_PASSAGEIRO` — o que ele viu é "O autuado afirma ter visto…". Três rodadas no DeepSeek: a primeira deixou "Segundo quem conduzia o veículo, ________." em 4 de 10; a segunda contou quem dirigia em 3 de 20; com a versão final, 58 peças de passageiro, todas com a atribuição certa, nenhuma dizendo quem dirigia ou que ele era passageiro. Os relatos sem passageiro ficaram como antes.
   - **Site:** três respostas no questionário e no formulário, em uma coluna; aviso de indicar o condutor nas duas respostas "não". Conferido no navegador, com o envio interceptado.
-  - **Testes:** 304 no pipeline, 205 no `radar:test`, 53 de RLS no banco local com a migration aplicada. **Nada publicado na nuvem ainda.**
+  - **Testes:** 304 no pipeline, 205 no `radar:test`, 53 de RLS no banco local com a migration aplicada. Publicado em 27/12, com autorização do Klaus, nesta ordem: migration, contêiner do pipeline, `form-submit` (v92). Teste real aprovado no mesmo dia (`CASO_fe99e26d…`): `cliente_passageiro = true`, regra do passageiro no registro, "O autuado afirma ter percebido que a placa estava encoberta por uma árvore", nada sobre ele ser passageiro. O relato não trazia fala de quem dirigia, caso coberto só pelas rodadas fictícias. O e-mail saiu em 17 s, mas ainda constava `sent` no Resend mais de 4 min depois; chegou com atraso, de causa não apurada.
 
 ## Sessão de 24/12/2026 (correção) — Quem dirigia e "art. 218 do Código" (branch `feat/ocr-notificacao`)
 

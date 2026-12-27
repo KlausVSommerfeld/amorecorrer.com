@@ -91,7 +91,7 @@ Spec e plano de 2026-12-24.
 
 Decisões jurídicas do Klaus primeiro; o pipeline só chega ao cliente depois do #11.
 
-- **Publicar a pergunta do passageiro** — código pronto e testado localmente; falta, com autorização do Klaus e nesta ordem: migration `20261227000000_cliente_passageiro` na nuvem, contêiner do pipeline, Edge `form-submit`; depois, um pedido de teste como passageiro. → Sessão de 26–27/12/2026
+- **Criar o registro DMARC do domínio** — `_dmarc.amorecorrer.com` não existe (conferido em 27/12/2026). TXT `v=DMARC1; p=none;` no DNS, pelo Klaus, antes do lançamento. → Sessão de 26–27/12/2026
 - *Menor:* o enchimento sobre o art. 281-A (prazo da defesa, fora de discussão) voltou no teste de 07/10, depois de 0 em 60 peças nas rodadas de 05/10, e de novo no de 08/10 (ausente no de 09/10). → Sessão de 07/10/2026
 - **Cliente que dirigia, mas não é o dono do carro** (o filho com o carro do pai): a notificação vem no nome do dono e a peça sai no nome de quem preencheu, que ainda não foi indicado como condutor. Questão de legitimidade, com o rito da indicação no CONTRAN (não conferido). *Decisão do Klaus.* → Sessão de 05/10/2026 (relato e condutor)
 - **Confirmar com um auto real a dica do campo "Vel. considerada"** (texto genérico hoje) e se todo auto de radar do RJ imprime a considerada. → Sessão de 30/09/2026 (velocidade considerada)
