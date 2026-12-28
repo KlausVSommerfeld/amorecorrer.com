@@ -93,7 +93,6 @@ Decisões jurídicas do Klaus primeiro; o pipeline só chega ao cliente depois d
 
 - *Menor:* o enchimento sobre o art. 281-A (prazo da defesa, fora de discussão) voltou no teste de 07/10, depois de 0 em 60 peças nas rodadas de 05/10, e de novo no de 08/10 (ausente no de 09/10). → Sessão de 07/10/2026
 - **Publicar a peça sem dados pessoais no prompt** — o código já não manda nome, CPF, CNH, telefone, e-mail, endereço e CEP à DeepSeek, mas o contêiner do pipeline ainda roda a versão que manda. Reconstruir com `--build`. *Autorização do Klaus.* → Sessão de 27/12/2026
-- **"O autuado" também para mulheres** — sem o nome, o modelo escreve sempre no masculino (antes, "a autuada", deduzido do nome). Fica assim, como no pedido escrito pelo código, ou o formulário pergunta o tratamento. *Decisão do Klaus.* → Sessão de 27/12/2026
 - *Menor:* cidade e estado do cliente ainda vão à DeepSeek, e a redação não usa. → Sessão de 27/12/2026
 - *Menor:* `remover_frases_de_quem_dirigia` não pega "viajava como passageira", só o masculino. → Sessão de 27/12/2026
 - **Cliente que dirigia, mas não é o dono do carro** (o filho com o carro do pai): a notificação vem no nome do dono e a peça sai no nome de quem preencheu, que ainda não foi indicado como condutor. Questão de legitimidade, com o rito da indicação no CONTRAN (não conferido). *Decisão do Klaus.* → Sessão de 05/10/2026 (relato e condutor)
