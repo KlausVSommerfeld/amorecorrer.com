@@ -186,6 +186,21 @@ class TestWorkerRegistro(unittest.TestCase):
         self.assertIs(d["dados_do_cliente"]["cliente_passageiro"], True)
         self.assertIn("condutor=passageiro", self.log)
 
+    def test_dados_pessoais_vao_a_peca_e_nao_ao_modelo(self):
+        pessoais = {"cnh": "04512345678", "telefone": "21987654321",
+                    "endereco": "Rua das Laranjeiras, 120", "cep": "22240003"}
+        self.rodar(case=pessoais)
+        [(usuario, sistema)] = self.pedidos
+        for valor in (CASE["nome"], CASE["cpf"], CASE["email"], *pessoais.values()):
+            with self.subTest(valor=valor):
+                self.assertNotIn(valor, usuario + sistema)
+        self.assertIn(f"numero_auto: {CASE['numero_auto']}", usuario)
+        [d] = self.registros()
+        texto_da_peca = json.dumps(d["peca"], ensure_ascii=False)
+        for valor in (CASE["nome"].upper(), "529.982.247-25", "04512345678", "Rua das Laranjeiras, 120"):
+            with self.subTest(na_peca=valor):
+                self.assertIn(valor, texto_da_peca)
+
     def test_falha_do_registro_nao_impede_o_email(self):
         def upload(caminho):
             if caminho.endswith(".json"):

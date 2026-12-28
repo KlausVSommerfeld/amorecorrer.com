@@ -48,14 +48,12 @@ O texto atual afirma que a imagem "não é guardada". Isso vale para nós, mas n
 
 ---
 
-## 3. Uma mudança que recomendo antes de publicar o texto
+## 3. Uma mudança já feita, que precisa ir ao ar antes do texto
 
-**Hoje mandamos à DeepSeek mais do que ela precisa.** Na redação da peça vão também CPF, CNH, telefone, e-mail, endereço e CEP. Só que a qualificação e a assinatura são escritas pelo nosso código, não pela IA.
+Na redação da peça, a DeepSeek recebia também nome, CPF, CNH, telefone, e-mail, endereço e CEP, sem precisar deles. O código já parou de enviar, com teste em casos fictícios. **O texto da seção 5 acima só fica verdadeiro quando essa versão do pipeline for publicada.**
 
-Proponho parar de enviar esses seis campos. O texto da seção 5 acima, que só cita imagem, dados do auto e relato, **só fica verdadeiro depois dessa mudança** e de tirar também o nome.
-
-- **Risco:** pequeno, mas a peça muda quando o prompt muda. Precisa de uma rodada de teste com dados fictícios, como as anteriores.
 - **Limite:** o relato pode trazer dados pessoais que o próprio cliente escreveu, e a foto da notificação traz nome e endereço.
+- Cidade e estado do cliente ainda são enviados.
 
 ---
 

@@ -129,6 +129,10 @@ Só commits locais; **nada publicado**: o contêiner do pipeline, o do Express e
 - **Tipos do banco** regerados do banco local, com as colunas novas.
 - **Testes:** 308 no pipeline, 206 no `radar:test`, 4 no Express, `tsc` sem erros.
 - **Rascunhos para o Klaus aprovar:** aviso e reenvio de caso pago sem entrega (spec), roteiro de exclusão a pedido (`docs/exclusao-a-pedido.md`, SQL testado no banco local) e textos da home e da privacidade (`docs/rascunhos/`). Achado: a DeepSeek recebe CPF, CNH, contato e endereço sem precisar.
+- **Dados pessoais fora do prompt** (autorizado pelo Klaus): nome, CPF, CNH, telefone, e-mail, endereço e CEP entraram em `CAMPOS_INTERNOS`. A qualificação e o fecho, que são do código, continuam com eles. Limite: o que o cliente escrever no relato ainda vai, e a leitura da foto (`ler-notificacao`) não mudou.
+  - **Rodada fictícia no DeepSeek:** 5 casos, 6 peças de cada com o prompt antigo e 6 com o novo (60). Nenhuma falhou, foi refeita, trouxe linha em branco ou marcador; relato, passageiro e "Segundo quem conduzia" iguais nos dois lados.
+  - **O que mudou:** as 12 peças que diziam "a autuada" (deduzido do nome) passaram a "o autuado". O art. 267 apareceu nos fundamentos em 9 peças, contra 4 antes; ele está na base e já é o pedido subsidiário. Amostra pequena: pode ser acaso.
+  - **Testes:** 311 no pipeline.
 
 ## Sessão de 26–27/12/2026 — Decisões sobre os casos e os registros (branch `feat/ocr-notificacao`)
 

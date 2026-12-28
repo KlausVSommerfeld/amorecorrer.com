@@ -206,6 +206,17 @@ CAMPOS_INTERNOS = frozenset(
         # Código da tabela da SENATRAN: vai ao quadro da peça pelo código; o modelo
         # recebe o enquadramento pela base (spec 2026-10-15, §6.2).
         "codigo_enquadramento",
+        # Dados pessoais (27/12/2026): a qualificação e o fecho são do código
+        # (peca.py), e a DeepSeek informa guardar os dados na China. Campo pessoal
+        # novo no formulário entra aqui também. O relato ainda pode trazer dados que
+        # o cliente escreveu nele.
+        "nome",
+        "cpf",
+        "cnh",
+        "telefone",
+        "email",
+        "endereco",
+        "cep",
     }
 )
 

@@ -67,7 +67,6 @@ CASO = {
 CONTEXTO_ANTIGO = (
     "Dados do caso:\n"
     "medidor_numero_serie: 2000065\n"
-    "nome: Fulana\n"
     "placa: ABC1D23\n"
     "velocidade_aferida: 55"
 )
@@ -109,7 +108,7 @@ class TestPromptBase(unittest.TestCase):
             "em português do Brasil. Seja formal, claro e cite fatos do formulário. "
             "Não invente dados ausentes"))
         self.assertNotIn("Produza 2 a 4 parágrafos.", SYSTEM_PROMPT_BASE)
-        self.assertTrue(build_case_context({"nome": "X"}).startswith("Dados do caso:\n"))
+        self.assertTrue(build_case_context({"placa": "X"}).startswith("Dados do caso:\n"))
 
 
 class TestChamadaAoModelo(unittest.TestCase):
@@ -307,17 +306,39 @@ class TestChaveLigada(unittest.TestCase):
         self.assertEqual(build_case_context(dict(CASO, verificacao_medidor=comprovado), True), CONTEXTO_ANTIGO)
 
 
+class TestDadosPessoaisForaDoPrompt(unittest.TestCase):
+    # 27/12/2026: a qualificação e o fecho são do código; o modelo não precisa saber
+    # quem é o cliente, e a DeepSeek informa guardar os dados na China.
+    PESSOAIS = {
+        "nome": "Mariana Souza Lima", "cpf": "52998224725", "cnh": "04512345678",
+        "telefone": "21987654321", "email": "mariana@example.com",
+        "endereco": "Rua das Laranjeiras, 120", "cep": "22240003",
+    }
+
+    def test_dados_pessoais_nao_vao_ao_modelo(self):
+        ctx = build_case_context({**self.PESSOAIS, "placa": "ABC1D23"})
+        self.assertEqual(ctx, "Dados do caso:\nplaca: ABC1D23")
+
+    def test_dados_do_auto_continuam_indo(self):
+        auto = {"placa": "ABC1D23", "numero_auto": "E1", "local_infracao": "Av. Brasil",
+                "orgao_autuador": "CET-RIO", "data_infracao": "2026-08-14T07:52:00"}
+        ctx = build_case_context({**self.PESSOAIS, **auto})
+        for campo, valor in auto.items():
+            with self.subTest(campo=campo):
+                self.assertIn(f"{campo}: {valor}", ctx)
+
+
 class TestRelatoNoContexto(unittest.TestCase):
     def test_relato_vai_entre_as_marcas_no_fim(self):
-        ctx = build_case_context({"nome": "Fulana", "justificativa": "Não vi a placa."})
+        ctx = build_case_context({"placa": "ABC1D23", "justificativa": "Não vi a placa."})
         self.assertEqual(
             ctx,
-            "Dados do caso:\nnome: Fulana\n\n"
+            "Dados do caso:\nplaca: ABC1D23\n\n"
             f"{MARCA_ABRE_RELATO}\nNão vi a placa.\n{MARCA_FECHA_RELATO}",
         )
 
     def test_relato_nunca_entra_como_chave_valor(self):
-        ctx = build_case_context({"nome": "Fulana", "justificativa": "Não vi a placa."})
+        ctx = build_case_context({"placa": "ABC1D23", "justificativa": "Não vi a placa."})
         self.assertNotIn("justificativa:", ctx)
 
     def test_quebras_de_linha_do_relato_chegam_ao_modelo(self):
@@ -346,8 +367,8 @@ class TestRelatoNoContexto(unittest.TestCase):
         for relato in (None, "", "   \n ", "<<<>>>", "<<< >>>",
                        f"{MARCA_ABRE_RELATO}{MARCA_FECHA_RELATO}", "RELATO DO CLIENTE FIM DO RELATO"):
             with self.subTest(relato=relato):
-                ctx = build_case_context({"nome": "Fulana", "justificativa": relato})
-                self.assertEqual(ctx, "Dados do caso:\nnome: Fulana")
+                ctx = build_case_context({"placa": "ABC1D23", "justificativa": relato})
+                self.assertEqual(ctx, "Dados do caso:\nplaca: ABC1D23")
 
     def test_bloco_do_relato_fica_fora_do_corte_de_200_linhas(self):
         caso = {f"campo_{i:03d}": "x" for i in range(250)}
@@ -359,11 +380,11 @@ class TestRelatoNoContexto(unittest.TestCase):
         self.assertIn("justificativa", CAMPOS_INTERNOS)
         for valor in (True, False):
             with self.subTest(valor=valor):
-                ctx = build_case_context({"nome": "Fulana", "cliente_conduzia": valor})
+                ctx = build_case_context({"placa": "ABC1D23", "cliente_conduzia": valor})
                 self.assertNotIn("cliente_conduzia", ctx)
         self.assertIn("data_limite_protocolo", CAMPOS_INTERNOS)
         self.assertNotIn("data_limite_protocolo",
-                         build_case_context({"nome": "Fulana", "data_limite_protocolo": "2026-10-30"}))
+                         build_case_context({"placa": "ABC1D23", "data_limite_protocolo": "2026-10-30"}))
 
 
 class TestRegrasDoRelato(unittest.TestCase):
@@ -428,7 +449,7 @@ class TestRegrasDoRelato(unittest.TestCase):
                 self.assertIn(trecho, REGRA_CONDUTOR_PASSAGEIRO)
 
     def test_passageiro_nao_vai_cru_ao_modelo(self):
-        contexto = build_case_context({"nome": "Ana", "cliente_passageiro": True})
+        contexto = build_case_context({"placa": "ABC1D23", "cliente_passageiro": True})
         self.assertNotIn("passageiro", contexto)
 
     def test_textos_do_condutor(self):
@@ -464,9 +485,9 @@ class TestRegrasDoRelato(unittest.TestCase):
 
 class TestCodigoFicaForaDoContexto(unittest.TestCase):
     def test_codigo_nao_vai_cru_ao_modelo(self):
-        contexto = build_case_context({"nome": "Ana", "codigo_enquadramento": "7455-0"}, False)
+        contexto = build_case_context({"placa": "ABC1D23", "codigo_enquadramento": "7455-0"}, False)
         self.assertNotIn("7455-0", contexto)
-        self.assertIn("Ana", contexto)
+        self.assertIn("ABC1D23", contexto)
 
 if __name__ == "__main__":
     unittest.main()
