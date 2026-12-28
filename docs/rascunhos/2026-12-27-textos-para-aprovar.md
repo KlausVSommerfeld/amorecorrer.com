@@ -48,9 +48,9 @@ O texto atual afirma que a imagem "não é guardada". Isso vale para nós, mas n
 
 ---
 
-## 3. Uma mudança já feita, que precisa ir ao ar antes do texto
+## 3. Uma mudança já feita e no ar
 
-Na redação da peça, a DeepSeek recebia também nome, CPF, CNH, telefone, e-mail, endereço e CEP, sem precisar deles. O código já parou de enviar, com teste em casos fictícios. **O texto da seção 5 acima só fica verdadeiro quando essa versão do pipeline for publicada.**
+Na redação da peça, a DeepSeek recebia também nome, CPF, CNH, telefone, e-mail, endereço e CEP, sem precisar deles. Desde 28/12/2026 não recebe mais.
 
 - **Limite:** o relato pode trazer dados pessoais que o próprio cliente escreveu, e a foto da notificação traz nome e endereço.
 - Cidade e estado do cliente ainda são enviados.

@@ -120,7 +120,7 @@ Detalhe de cada um na entrada de sessão correspondente, ao fim do arquivo.
 
 ## Sessão de 27/12/2026 — Correções pequenas enquanto o Klaus estava fora (branch `feat/ocr-notificacao`)
 
-Só commits locais; **nada publicado**: o contêiner do pipeline, o do Express e a nuvem seguem como estavam.
+Publicada em 28/12/2026, com autorização do Klaus: commits no GitHub e contêineres do pipeline e do Express reconstruídos. Conferido: o código do contêiner é o do repositório, o pipeline lê um caso real pelo Express, e o túnel responde (401 sem assinatura). Falta um pedido completo, do pagamento ao e-mail, com esta versão. A nuvem não mudou.
 
 - **Peça sem IA:** com `PIPELINE_ENV=production` e sem `DEEPSEEK_API_KEY`, o caso vai a `failed` em vez de mandar um PDF com o aviso "Modo sem IA" a quem pagou.
 - **#26 Express:** variável real do ambiente ganha do `.env.local`, como no Vite e no pipeline. A leitura foi para `server/src/env.ts`, com testes (`npm test --prefix server`); a imagem do Express subiu num contêiner de teste.
