@@ -118,6 +118,16 @@ Detalhe de cada um na entrada de sessão correspondente, ao fim do arquivo.
 - **Dois conjuntos de `.env`** (pendência 13) — decidir o canônico e apagar o outro.
 - **`tests/edge-functions/README.md` desatualizado** — e nenhum dos quatro scripts cobre PDF ou e-mail.
 
+## Sessão de 28/12/2026 — Aviso e reenvio de caso pago sem entrega (branch `feat/ocr-notificacao`)
+
+Spec `docs/superpowers/specs/2026-12-27-caso-pago-sem-entrega-design.md`, aprovada pelo Klaus: aviso só para ele, reenvio manual, cliente não é avisado. **Só commit local; nada publicado.**
+
+- **Aviso:** `pipeline/alerta.py`, ligado no `main.py`, consulta a cada 5 minutos e manda um e-mail por lote para `ALERTA_EMAIL`. Marca `alertado_em` só depois do envio aceito.
+- **Reenvio:** `docker exec -it deploy-pipeline-1 python reenviar.py CASO_…`. Com PDF, confere o sha256 e reenvia; sem PDF, refaz pelo caminho normal.
+- **Banco:** `casos_sem_entrega()` e `reabrir_entrega()`, só para a `service_role`. O Express ganhou três rotas internas assinadas, e o read model passou a trazer o `document`.
+- **Fora da spec, visto ao implementar:** (1) quinta situação, o e-mail saiu e o caso não fechou: o comando só fecha; (2) os 15 minutos contam por `dispatches.updated_at`, porque marcar o aviso carimba o `updated_at` do formulário; (3) `alertado_em` entrou em `CAMPOS_INTERNOS`, senão iria ao modelo.
+- **Testes:** 30 no banco (mais 29 da entrega e 53 da RLS), 333 no pipeline, 4 no Express. Ensaio com as imagens reais contra o banco e o Storage locais, com o SMTP substituído: as cinco situações, um aviso só, falha repetida avisando de novo, e 401 sem assinatura.
+
 ## Sessão de 27/12/2026 — Correções pequenas enquanto o Klaus estava fora (branch `feat/ocr-notificacao`)
 
 Publicada em 28/12/2026, com autorização do Klaus: commits no GitHub e contêineres do pipeline e do Express reconstruídos. Conferido: o código do contêiner é o do repositório, o pipeline lê um caso real pelo Express, e o túnel responde (401 sem assinatura). Falta um pedido completo, do pagamento ao e-mail, com esta versão. A nuvem não mudou.
@@ -137,7 +147,7 @@ Publicada em 28/12/2026, com autorização do Klaus: commits no GitHub e contêi
 ## Sessão de 26–27/12/2026 — Decisões sobre os casos e os registros (branch `feat/ocr-notificacao`)
 
 - **Registros de auditoria:** ficam até o cliente pedir a exclusão dos dados (decisão do Klaus). Nada se apaga por prazo, e a seção 6 da política de privacidade passou a dizer isso (texto aprovado).
-- **`CASO_88d7b30d…` (teste de 29/10):** o Klaus mandou apagar. O PDF saiu do bucket; as linhas do banco ainda não (`PENDENCIAS.md`).
+- **`CASO_88d7b30d…` (teste de 29/10):** o Klaus mandou apagar. O PDF saiu do bucket; as linhas do banco saíram em 28/12/2026, pelo SQL Editor (conferido: zero nas cinco tabelas e no Storage).
 - **Passageiro:** o questionário vai perguntar se o cliente estava no carro (opção A: terceira resposta na mesma pergunta). Spec e plano de 2026-12-27.
   - **Peça:** `REGRA_CONDUTOR_PASSAGEIRO` — o que ele viu é "O autuado afirma ter visto…". Três rodadas no DeepSeek: a primeira deixou "Segundo quem conduzia o veículo, ________." em 4 de 10; a segunda contou quem dirigia em 3 de 20; com a versão final, 58 peças de passageiro, todas com a atribuição certa, nenhuma dizendo quem dirigia ou que ele era passageiro. Os relatos sem passageiro ficaram como antes.
   - **Site:** três respostas no questionário e no formulário, em uma coluna; aviso de indicar o condutor nas duas respostas "não". Conferido no navegador, com o envio interceptado.

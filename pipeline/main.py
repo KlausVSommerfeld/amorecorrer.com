@@ -6,18 +6,51 @@ Run from `pipeline/` (cwd): python -m uvicorn main:app --host 0.0.0.0 --port 800
 
 from __future__ import annotations
 
+import asyncio
 import logging
+from contextlib import asynccontextmanager
 
+import httpx
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
 from fastapi.responses import Response
 
 from config import settings
-from worker import run_dispatch_pipeline, verify_incoming_hmac
+from alerta import Varredura, vigiar
+from worker import (
+    enviar_alerta,
+    listar_casos_sem_entrega,
+    post_signed_internal,
+    run_dispatch_pipeline,
+    verify_incoming_hmac,
+)
 from pdf_peca import registrar_fontes
 from tabela_enquadramentos import carregar_tabela
 
 log = logging.getLogger(__name__)
-app = FastAPI(title="Amo Recorrer dispatch pipeline", version="1.0")
+
+
+async def _vigiar_entregas() -> None:
+    async with httpx.AsyncClient() as client:
+        async def marcar(case_ids: list[str]) -> None:
+            await post_signed_internal(client, "/internal/casos-alertados", {"case_ids": case_ids})
+
+        await vigiar(Varredura(lambda: listar_casos_sem_entrega(client), enviar_alerta, marcar).rodar)
+
+
+@asynccontextmanager
+async def _vida(_app: FastAPI):
+    # "uvicorn.error" é o log que aparece ao subir; o do módulo só mostra avisos.
+    if not settings.alerta_email:
+        log.warning("ALERTA_EMAIL vazio: ninguém será avisado de caso pago sem entrega")
+        yield
+        return
+    logging.getLogger("uvicorn.error").info("varredura de casos sem entrega ligada")
+    tarefa = asyncio.create_task(_vigiar_entregas())
+    yield
+    tarefa.cancel()
+
+
+app = FastAPI(title="Amo Recorrer dispatch pipeline", version="1.0", lifespan=_vida)
 
 # Sem as fontes não há peça: acusar ao subir, não no meio de um caso pago.
 registrar_fontes()

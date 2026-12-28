@@ -91,6 +91,22 @@ async def fetch_case_aggregate(client: httpx.AsyncClient, case_id: str) -> dict[
     return r.json()
 
 
+async def listar_casos_sem_entrega(client: httpx.AsyncClient) -> list[dict[str, Any]]:
+    sig = hmac_sha256_hex(settings.pipeline_hmac_secret, "GET:casos-sem-entrega")
+    base = settings.express_internal_url.rstrip("/")
+    r = await client.get(
+        f"{base}/internal/casos-sem-entrega", headers={"X-Signature": sig}, timeout=30.0
+    )
+    r.raise_for_status()
+    return r.json()["casos"]
+
+
+async def reabrir_entrega(client: httpx.AsyncClient, case_id: str) -> dict[str, Any] | None:
+    """Trava o caso para o reenvio manual; None quando o banco recusa."""
+    r = await post_signed_internal(client, "/internal/reabrir-entrega", {"case_id": case_id})
+    return r.get("reserva")
+
+
 async def notify_finish(
     client: httpx.AsyncClient,
     dispatch_key: str,
@@ -153,37 +169,8 @@ def _message_id_domain(mail_from: str) -> str:
     return m.group(1) if m else "localhost"
 
 
-async def send_email_pdf(
-    to_email: str,
-    pdf_bytes: bytes,
-    case_id: str,
-    dispatch_key: str,
-    corpo: str,
-    nome_arquivo: str,
-) -> str | None:
-    """Returns Message-ID used as provider_message_id when SMTP is configured."""
-    if not settings.smtp_host or not settings.mail_from:
-        if settings.pipeline_env.lower() == "production":
-            raise RuntimeError("SMTP_HOST and MAIL_FROM are required in production")
-        log.warning("SMTP not configured - skipping email send in non-production")
-        return None
-
+async def _enviar_smtp(msg: EmailMessage) -> None:
     import aiosmtplib
-
-    msg_id = f"<{uuid.uuid4()}@{_message_id_domain(settings.mail_from)}>"
-    msg = EmailMessage()
-    msg["Subject"] = settings.mail_subject
-    msg["From"] = settings.mail_from
-    msg["To"] = to_email
-    msg["Message-ID"] = msg_id
-    msg["Resend-Idempotency-Key"] = f"dispatch/{case_id}/{dispatch_key}"
-    msg.set_content(corpo)
-    msg.add_attachment(
-        pdf_bytes,
-        maintype="application",
-        subtype="pdf",
-        filename=nome_arquivo,
-    )
 
     await aiosmtplib.send(
         msg,
@@ -193,6 +180,54 @@ async def send_email_pdf(
         password=settings.smtp_password or None,
         start_tls=True,
     )
+
+
+async def enviar_alerta(assunto: str, corpo: str) -> None:
+    """Aviso ao operador. Sem SMTP é erro: um aviso pulado seria dado como feito."""
+    if not settings.smtp_host or not settings.mail_from:
+        raise RuntimeError("SMTP_HOST and MAIL_FROM are required for the alert e-mail")
+    msg = EmailMessage()
+    msg["Subject"] = assunto
+    msg["From"] = settings.mail_from
+    msg["To"] = settings.alerta_email
+    msg["Message-ID"] = f"<{uuid.uuid4()}@{_message_id_domain(settings.mail_from)}>"
+    msg.set_content(corpo)
+    await _enviar_smtp(msg)
+
+
+async def send_email_pdf(
+    to_email: str,
+    pdf_bytes: bytes,
+    case_id: str,
+    dispatch_key: str,
+    corpo: str,
+    nome_arquivo: str,
+    chave: str | None = None,
+) -> str | None:
+    """Returns Message-ID used as provider_message_id when SMTP is configured.
+    `chave`: a chave de idempotência do reenvio manual, no lugar da do dispatch."""
+    if not settings.smtp_host or not settings.mail_from:
+        if settings.pipeline_env.lower() == "production":
+            raise RuntimeError("SMTP_HOST and MAIL_FROM are required in production")
+        log.warning("SMTP not configured - skipping email send in non-production")
+        return None
+
+    msg_id = f"<{uuid.uuid4()}@{_message_id_domain(settings.mail_from)}>"
+    msg = EmailMessage()
+    msg["Subject"] = settings.mail_subject
+    msg["From"] = settings.mail_from
+    msg["To"] = to_email
+    msg["Message-ID"] = msg_id
+    msg["Resend-Idempotency-Key"] = chave or f"dispatch/{case_id}/{dispatch_key}"
+    msg.set_content(corpo)
+    msg.add_attachment(
+        pdf_bytes,
+        maintype="application",
+        subtype="pdf",
+        filename=nome_arquivo,
+    )
+
+    await _enviar_smtp(msg)
     return msg_id
 
 
@@ -208,6 +243,11 @@ def upload_to_storage(conteudo: bytes, storage_path: str, content_type: str) -> 
         conteudo,
         file_options={"content-type": content_type, "x-upsert": "true"},
     )
+
+
+def baixar_do_storage(storage_path: str) -> bytes:
+    supa = create_client(settings.supabase_url, settings.supabase_service_role_key)
+    return supa.storage.from_(settings.storage_bucket).download(storage_path)
 
 
 def gravar_registro(

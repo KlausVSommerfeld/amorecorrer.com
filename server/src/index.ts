@@ -175,7 +175,7 @@ app.get("/internal/cases/:caseId", verifyGetCaseSignature, async (req: Request, 
 
     const { data: dispatchRow, error: dispErr } = await supabase
       .from("dispatches")
-      .select("dispatch_key, status, stripe_session_id, case_id")
+      .select("dispatch_key, status, stripe_session_id, case_id, updated_at")
       .eq("case_id", caseId)
       .maybeSingle();
 
@@ -183,15 +183,98 @@ app.get("/internal/cases/:caseId", verifyGetCaseSignature, async (req: Request, 
       console.error("dispatches lookup", dispErr);
     }
 
+    // Para o reenvio manual (pipeline/reenviar.py). Aqui erro não pode virar "sem PDF":
+    // o comando refaria uma peça que já saiu.
+    const { data: document, error: docErr } = await supabase
+      .from("generated_documents")
+      .select("status, storage_path, sha256")
+      .eq("case_id", caseId)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (docErr) {
+      console.error("generated_documents lookup", docErr);
+      return res.status(500).json({ error: "DB error (document)" });
+    }
+
     return res.json({
       case: form,
       stripe_session,
       dispatch: dispatchRow ?? null,
+      document: document ?? null,
     });
   } catch (e) {
     console.error(e);
     return res.status(500).json({ error: "Internal error" });
   }
+});
+
+// Aviso e reenvio de caso pago sem entrega (spec 2026-12-27): usados por
+// pipeline/alerta.py e pipeline/reenviar.py.
+
+app.get("/internal/casos-sem-entrega", async (req: Request, res: Response) => {
+  if (!verifyHmac(PIPELINE_HMAC_SECRET, "GET:casos-sem-entrega", req.get("x-signature"))) {
+    return res.status(401).json({ error: "Invalid signature" });
+  }
+  const { data, error } = await supabase.rpc("casos_sem_entrega");
+  if (error) {
+    console.error("casos_sem_entrega", error);
+    return res.status(500).json({ error: error.message });
+  }
+  return res.json({ casos: data ?? [] });
+});
+
+/** Confere a assinatura do corpo cru e devolve o JSON; `null` quando já respondeu. */
+function corpoAssinado(req: Request, res: Response): Record<string, unknown> | null {
+  const raw = Buffer.isBuffer(req.body) ? req.body.toString("utf8") : "";
+  if (!verifyHmac(PIPELINE_HMAC_SECRET, raw, req.get("x-signature"))) {
+    res.status(401).json({ error: "Invalid signature" });
+    return null;
+  }
+  try {
+    const corpo: unknown = JSON.parse(raw);
+    if (typeof corpo === "object" && corpo !== null) return corpo as Record<string, unknown>;
+  } catch {
+    // cai no 400
+  }
+  res.status(400).json({ error: "Invalid JSON body" });
+  return null;
+}
+
+const corpoCru = express.raw({ type: "application/json", limit: "65536" });
+
+app.post("/internal/casos-alertados", corpoCru, async (req: Request, res: Response) => {
+  const corpo = corpoAssinado(req, res);
+  if (!corpo) return;
+  const ids = corpo.case_ids;
+  if (!Array.isArray(ids) || ids.length === 0 || !ids.every((i) => typeof i === "string")) {
+    return res.status(400).json({ error: "case_ids required" });
+  }
+  const { error } = await supabase
+    .from("form_submissions")
+    .update({ alertado_em: new Date().toISOString() })
+    .in("case_id", ids);
+  if (error) {
+    console.error("casos-alertados", error);
+    return res.status(500).json({ error: error.message });
+  }
+  return res.json({ ok: true });
+});
+
+app.post("/internal/reabrir-entrega", corpoCru, async (req: Request, res: Response) => {
+  const corpo = corpoAssinado(req, res);
+  if (!corpo) return;
+  if (typeof corpo.case_id !== "string" || !corpo.case_id) {
+    return res.status(400).json({ error: "case_id required" });
+  }
+  const { data, error } = await supabase.rpc("reabrir_entrega", { p_case_id: corpo.case_id });
+  if (error) {
+    console.error("reabrir_entrega", error);
+    return res.status(500).json({ error: error.message });
+  }
+  // Vazio não é erro: o banco recusou (não pago, em andamento ou entregue).
+  return res.json({ reserva: (Array.isArray(data) ? data[0] : data) ?? null });
 });
 
 /**

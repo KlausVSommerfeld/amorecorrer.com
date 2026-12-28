@@ -1,6 +1,6 @@
 # Cliente que pagou e não recebeu: aviso e reenvio
 
-**Estado: rascunho, aguardando a aprovação do Klaus. Nada foi implementado.**
+**Estado: aprovada pelo Klaus em 28/12/2026 e implementada.** O que mudou na implementação está no `PROGRESSO.md`, sessão de 28/12/2026.
 
 ## O problema
 
@@ -57,7 +57,7 @@ Hoje também não há como reenviar um PDF pronto: a `form-submit` recusa caso e
 - Pipeline, com dublês: um aviso por caso; e-mail que falha não marca; aviso sem dado pessoal; as travas do comando; sha256 diferente não envia.
 - Real, com o Klaus: derrubar o SMTP num pedido de teste, receber o aviso e reenviar.
 
-## Perguntas para o Klaus
+## Perguntas para o Klaus (respondidas: aviso só para ele, cliente não é avisado, reenvio manual)
 
 1. **Para qual e-mail vai o aviso?** Sugestão: o seu pessoal, não o de contato do produto.
 2. **O cliente deve receber uma mensagem quando algo der errado?** Sugestão: por enquanto, não. Você é avisado em minutos e resolve antes; uma mensagem automática de erro a quem acabou de pagar tende a gerar pedido de estorno.

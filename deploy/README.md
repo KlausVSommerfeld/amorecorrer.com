@@ -60,6 +60,12 @@ O `--env-file` só serve às duas variáveis do ngrok. Express e pipeline recebe
 - **Os contêineres voltam sozinhos** (`restart: unless-stopped`), mas só se o Docker Desktop iniciar com o Windows.
 - **O perfil é sempre o web.** Os contêineres leem só o `.env`, mesmo que exista um `.env.local`.
 
+**Caso pago sem entrega:** com `ALERTA_EMAIL` no `.env`, o pipeline avisa por e-mail. O aviso traz o comando pronto, que mostra a situação e pede confirmação:
+
+```bash
+docker exec -it deploy-pipeline-1 python reenviar.py CASO_…
+```
+
 **Armadilhas vistas em 14 e 15/10/2026:**
 
 - **O antivírus pode interceptar o e-mail.** O Norton (*Mail Shield*) intercepta o SMTP que sai do Docker Desktop e apresenta um certificado dele. O pipeline recusa com `CERTIFICATE_VERIFY_FAILED … self-signed certificate in certificate chain`, e o caso vai a `failed` com o PDF pronto. Do WSL o certificado é o da Resend; do contêiner, era o do Norton. A correção é desligar a verificação de e-mail do antivírus, ou excluir o Docker dela. Não instale a raiz do antivírus na imagem.

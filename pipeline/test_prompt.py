@@ -316,7 +316,7 @@ class TestDadosPessoaisForaDoPrompt(unittest.TestCase):
     }
 
     def test_dados_pessoais_nao_vao_ao_modelo(self):
-        ctx = build_case_context({**self.PESSOAIS, "placa": "ABC1D23"})
+        ctx = build_case_context({**self.PESSOAIS, "placa": "ABC1D23", "alertado_em": "2026-12-28"})
         self.assertEqual(ctx, "Dados do caso:\nplaca: ABC1D23")
 
     def test_dados_do_auto_continuam_indo(self):

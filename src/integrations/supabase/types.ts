@@ -82,6 +82,7 @@ export type Database = {
       }
       form_submissions: {
         Row: {
+          alertado_em: string | null
           amparo_legal: string | null
           artigo_ctb: string | null
           case_id: string
@@ -128,6 +129,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          alertado_em?: string | null
           amparo_legal?: string | null
           artigo_ctb?: string | null
           case_id: string
@@ -173,6 +175,7 @@ export type Database = {
           verificacao_medidor?: Json | null
         }
         Update: {
+          alertado_em?: string | null
           amparo_legal?: string | null
           artigo_ctb?: string | null
           case_id?: string
@@ -564,6 +567,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      casos_sem_entrega: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          case_id: string
+          desde: string
+          documento: string
+          situacao: string
+        }[]
+      }
       confirm_dispatch: {
         Args: {
           dispatch_key: string
@@ -592,6 +604,15 @@ export type Database = {
           entrada: string
         }
         Returns: string
+      }
+      reabrir_entrega: {
+        Args: {
+          p_case_id: string
+        }
+        Returns: {
+          dispatch_key: string
+          email: string
+        }[]
       }
       reservar_entrega: {
         Args: {

@@ -71,5 +71,8 @@ class Settings(BaseSettings):
     mail_from: str = ""
     mail_subject: str = "Seu recurso de multa - Amo Recorrer"
 
+    # Quem recebe o aviso de caso pago sem entrega (alerta.py). Vazio: a varredura não roda.
+    alerta_email: str = ""
+
 
 settings = Settings()

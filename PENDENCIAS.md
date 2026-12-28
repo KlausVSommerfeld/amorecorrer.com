@@ -32,14 +32,12 @@ Lista bruta do que ainda está em aberto. O contexto de cada item está no `PROG
 
 ## Robustez do fluxo
 
-- **Apagar o `CASO_88d7b30d…` do banco** (teste de 29/10, em `failed`) — decidido pelo Klaus em 26/12/2026. O PDF já saiu do bucket; faltam as linhas, nesta ordem: `generated_documents`, `dispatches`, `stripe_sessions` (leva `form_submissions` e o log do radar em cascata). A confirmação do conector da Supabase expirou duas vezes. → Sessão de 26/12/2026
 
-- **Caso `failed` com o PDF pronto não tem caminho de reenvio**: a `form-submit` recusa caso finalizado (409) e o worker não reprocessa. Com as novas tentativas do e-mail fica mais raro, mas um SMTP fora do ar por mais de ~20 s ainda deixa o cliente pagante sem nada. Falta um reenvio (manual ou automático) que use o PDF já registrado em `generated_documents`. → Sessão de 08/10/2026 (teste ponta a ponta pelo questionário)
-- **Caso pago parado em `pending` depois de um 503, se o cliente não clicar de novo** — a webhook já respondeu 200 e não volta a tentar; o caso fica visível (503 na tela, `[entrega] pipeline_*` e `devolvido` no log), mas sem alerta nem varredura. Mesma família do #6 (fila durável): uma varredura de casos pagos em `pending` ou um alerta resolveria. → Sessão de 09/10/2026 (revisão final da entrega única)
-- **Ninguém fica sabendo quando um caso pago vai a `failed`** — nem o Klaus (só pelo log do contêiner) nem o cliente (pagou e não recebe nada, nem aviso). Falta um alerta ao operador e, talvez, um e-mail ao cliente. → Sessão de 13–15/10/2026 (análise dos dois casos) Spec em rascunho, com o reenvio: `docs/superpowers/specs/2026-12-27-caso-pago-sem-entrega-design.md`, aguardando o Klaus. → Sessão de 27/12/2026
+- **Publicar o aviso e o reenvio manual** — nesta ordem: migration `20261228000000_casos_sem_entrega`, depois `up -d --build` do Express e do pipeline (o `.env` já tem `ALERTA_EMAIL`). Depois, o teste real da spec: derrubar o SMTP num pedido de teste, receber o aviso e reenviar. *Autorização do Klaus.* → Sessão de 28/12/2026
+- **O aviso depende do servidor e do SMTP** — com a máquina desligada ninguém varre, e com a Resend fora do ar o aviso só sai quando ela voltar. Um verificador externo gratuito de `/health` cobre a primeira parte; junto com o #11. → Sessão de 28/12/2026
+- **`ALERTA_EMAIL` no `.env.production` e no `.env.vps`** — sem ela, a varredura não roda (o log avisa ao subir). → Sessão de 28/12/2026
 - **#6 Sem fila durável no pipeline** — processo morto entre `202` e `finish` deixa o caso em `generating`. → Sessão de 31/08/2026
 - **Caminho legado do `202`** — pipeline respondendo `200` deixa `document_status` preso em `generating`. → Sessão de 09/09/2026 ("Ficou de fora")
-- **Reprocessar casos em `failed`** — `scripts/redispatch.py` não existe. → Sessão de 18/09/2026 · plano `2026-09-08-bloqueios-de-producao-bucket-e-email.md`, Task 4
 - **Comando "o e-mail sai?"** — `pipeline/check_email.py` não existe; `test_resend_smtp.py` segue no lugar. → Sessão de 09/09/2026 · mesmo plano, Task 2
 - **`/form?success=true` exibe "Pagamento confirmado" sem conferir o servidor.** → Sessão de 31/08/2026 ("Achados menores")
 - **#3 Autenticação bearer desligada** em `create-checkout-session` e `form-submit`. → Pendências #3
