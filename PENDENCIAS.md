@@ -33,7 +33,7 @@ Lista bruta do que ainda está em aberto. O contexto de cada item está no `PROG
 ## Robustez do fluxo
 
 
-- **Publicar o aviso e o reenvio manual** — nesta ordem: migration `20261228000000_casos_sem_entrega`, depois `up -d --build` do Express e do pipeline (o `.env` já tem `ALERTA_EMAIL`). Depois, o teste real da spec: derrubar o SMTP num pedido de teste, receber o aviso e reenviar. *Autorização do Klaus.* → Sessão de 28/12/2026
+- **Teste real do aviso e do reenvio** — derrubar o SMTP num pedido de teste, receber o aviso e reenviar pelo comando. *Com o Klaus.* → Sessão de 28/12/2026
 - **O aviso depende do servidor e do SMTP** — com a máquina desligada ninguém varre, e com a Resend fora do ar o aviso só sai quando ela voltar. Um verificador externo gratuito de `/health` cobre a primeira parte; junto com o #11. → Sessão de 28/12/2026
 - **`ALERTA_EMAIL` no `.env.production` e no `.env.vps`** — sem ela, a varredura não roda (o log avisa ao subir). → Sessão de 28/12/2026
 - **#6 Sem fila durável no pipeline** — processo morto entre `202` e `finish` deixa o caso em `generating`. → Sessão de 31/08/2026

@@ -120,7 +120,7 @@ Detalhe de cada um na entrada de sessão correspondente, ao fim do arquivo.
 
 ## Sessão de 28/12/2026 — Aviso e reenvio de caso pago sem entrega (branch `feat/ocr-notificacao`)
 
-Spec `docs/superpowers/specs/2026-12-27-caso-pago-sem-entrega-design.md`, aprovada pelo Klaus: aviso só para ele, reenvio manual, cliente não é avisado. **Só commit local; nada publicado.**
+Spec `docs/superpowers/specs/2026-12-27-caso-pago-sem-entrega-design.md`, aprovada pelo Klaus: aviso só para ele, reenvio manual, cliente não é avisado. Publicado em 29/12/2026, com autorização do Klaus: migration na nuvem, depois os contêineres. Conferido: varredura ligada e sem caso parado, comando recusando um caso já entregue, funções fechadas para a chave anônima. Falta o teste real (`PENDENCIAS.md`).
 
 - **Aviso:** `pipeline/alerta.py`, ligado no `main.py`, consulta a cada 5 minutos e manda um e-mail por lote para `ALERTA_EMAIL`. Marca `alertado_em` só depois do envio aceito.
 - **Reenvio:** `docker exec -it deploy-pipeline-1 python reenviar.py CASO_…`. Com PDF, confere o sha256 e reenvia; sem PDF, refaz pelo caminho normal.
