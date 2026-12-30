@@ -81,7 +81,6 @@ Spec e plano de 2026-10-23; branch `feat/ocr-notificacao`. Nada vai ao ar antes 
 
 Spec e plano de 2026-12-24.
 
-- **Testar as escolhas do cliente num pedido completo** — conferir `escolhas_do_cliente` no JSON e, sem relato, a linha nova no e-mail. Publicado em 30/12/2026. → Sessão de 29/12/2026
 - **Privacidade e exclusão a pedido** — os registros ficam até o cliente pedir a exclusão dos dados (decisão do Klaus, 26/12/2026). A seção 6 da política já diz isso (27/12/2026); convém um advogado conferir a guarda sem prazo antes do lançamento. Roteiro em rascunho: `docs/exclusao-a-pedido.md`, aguardando o Klaus. → Sessão de 24/12/2026
 - *Menores da revisão final:* rascunho cortado pelo limite de tokens não entra no registro (`texto_da_resposta` lança antes; só fica o motivo da falha); `upload_to_storage` não tem teste próprio (os testes do worker a substituem), e uma quebra ali só apareceria como aviso no log. → Sessão de 24/12/2026
 
@@ -92,6 +91,7 @@ Decisões jurídicas do Klaus primeiro; o pipeline só chega ao cliente depois d
 - *Menor:* o enchimento sobre o art. 281-A (prazo da defesa, fora de discussão) voltou no teste de 07/10, depois de 0 em 60 peças nas rodadas de 05/10, e de novo no de 08/10 (ausente no de 09/10). → Sessão de 07/10/2026
 - *Menor:* cidade e estado do cliente ainda vão à DeepSeek, e a redação não usa. → Sessão de 27/12/2026
 - *Menor:* no teste de 29/12, uma defesa prévia terminou pedindo para "afastar a penalidade aplicada"; nesse estágio ainda não há penalidade. Está nos fundamentos, escritos pelo modelo; o pedido, do código, saiu certo. → Sessão de 28/12/2026
+- **A peça pode admitir regularidade contra o cliente** — no teste de 30/12, o modelo escreveu nos fundamentos que "se mostra regular a instauração do prazo defensivo". Falta proibir no prompt que a peça declare regular qualquer ato da autuação, e medir numa rodada. → Sessão de 29/12/2026
 - *Menor:* `remover_frases_de_quem_dirigia` não pega "viajava como passageira", só o masculino. → Sessão de 27/12/2026
 - **Cliente que dirigia, mas não é o dono do carro** (o filho com o carro do pai): a notificação vem no nome do dono e a peça sai no nome de quem preencheu, que ainda não foi indicado como condutor. Questão de legitimidade, com o rito da indicação no CONTRAN (não conferido). *Decisão do Klaus.* → Sessão de 05/10/2026 (relato e condutor)
 - **Confirmar com um auto real a dica do campo "Vel. considerada"** (texto genérico hoje) e se todo auto de radar do RJ imprime a considerada. → Sessão de 30/09/2026 (velocidade considerada)
