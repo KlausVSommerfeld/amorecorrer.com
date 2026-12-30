@@ -326,7 +326,8 @@ async def run_dispatch_pipeline(body_text: str) -> None:
             if stripe_session_id is not None:
                 stripe_session_id = str(stripe_session_id)
 
-            context = build_case_context(case, settings.radar_tese_ativa)
+            defesa_previa = str(case.get("especie_documento") or "").strip() == DEFESA_PREVIA
+            context = build_case_context(case, settings.radar_tese_ativa, defesa_previa)
             if settings.radar_tese_ativa:
                 bloco = bloco_verificacao(case.get("verificacao_medidor"))
                 # Só dados do equipamento: nenhum dado pessoal do cliente.
@@ -376,7 +377,7 @@ async def run_dispatch_pipeline(body_text: str) -> None:
                 sem_enquadramento=base.enquadramento is None,
                 cliente_conduzia=conduzia if isinstance(conduzia, bool) else None,
                 cliente_passageiro=passageiro,
-                defesa_previa=str(case.get("especie_documento") or "").strip() == DEFESA_PREVIA,
+                defesa_previa=defesa_previa,
                 limite_da_via="61" in base.artigos,
             )
             registro.sistema, registro.usuario = sistema, usuario

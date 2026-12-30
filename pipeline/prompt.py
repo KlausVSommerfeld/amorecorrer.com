@@ -292,11 +292,16 @@ def system_prompt(
     )
 
 
-def build_case_context(case: dict[str, Any], tese_ativa: bool = False) -> str:
+def build_case_context(
+    case: dict[str, Any], tese_ativa: bool = False, defesa_previa: bool = False
+) -> str:
+    # Na defesa prévia ainda não há penalidade: com o número à vista, a peça o citou nos
+    # fatos (30/12/2026). O quadro e a qualificação, do código, já o omitem.
+    fora = CAMPOS_INTERNOS | {"notificacao_penalidade"} if defesa_previa else CAMPOS_INTERNOS
     lines = [
         f"{k}: {v}"
         for k, v in sorted(case.items())
-        if k not in CAMPOS_INTERNOS and v is not None and str(v).strip()
+        if k not in fora and v is not None and str(v).strip()
     ]
     cabecalho = "Dados do caso:\n"
     bloco = bloco_verificacao(case.get("verificacao_medidor")) if tese_ativa else None

@@ -214,6 +214,15 @@ class TestWorkerRegistro(unittest.TestCase):
                 self.rodar(case={"especie_documento": estagio})
                 self.assertEqual(prompt.REGRA_DEFESA_PREVIA in self.registros()[-1]["ia"]["sistema"], tem)
 
+    def test_numero_da_notificacao_de_penalidade_nao_vai_na_defesa_previa(self):
+        # 30/12/2026: a peça citou o número nos fatos de uma defesa prévia.
+        for estagio, vai in ((peca.DEFESA_PREVIA, False), (peca.RECURSO_JARI, True)):
+            with self.subTest(estagio=estagio):
+                self.rodar(case={"especie_documento": estagio, "notificacao_penalidade": "P987654321"})
+                d = self.registros()[-1]
+                self.assertEqual("P987654321" in d["ia"]["usuario"], vai)
+                self.assertEqual(d["dados_do_cliente"]["notificacao_penalidade"], "P987654321")
+
     def test_regra_do_limite_da_via_so_na_multa_de_velocidade(self):
         for amparo, tem in (("art. 218, I", True), ("art. 208", False), ("texto livre", False)):
             with self.subTest(amparo=amparo):

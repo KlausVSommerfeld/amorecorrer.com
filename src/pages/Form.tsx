@@ -4,7 +4,9 @@ import { v4 as uuidv4 } from 'uuid';
 import { getCaseIdFromUrl } from '../lib/caseId';
 import { submitForm } from '../lib/api';
 import { normalizarNumeroDigitos, normalizarNumeroSerie } from '../lib/medidor';
-import { DEFESA_PREVIA, ESTAGIOS } from '../lib/estagios';
+import {
+  DEFESA_PREVIA, ESTAGIOS, RECURSO_JARI, notificacaoDePenalidade, regraDosIdentificadores
+} from '../lib/estagios';
 import { mensagemDeFalha } from '../lib/falhaDoEnvio';
 import {
   apagarRespostas,
@@ -46,10 +48,6 @@ const MAX_JUSTIFICATIVA = 4000;
 /** Rascunho por caso: quem pagou não pode perder o formulário por um refresh. */
 const RASCUNHO_PREFIXO = 'rascunho_form_';
 const RECIBO_PREFIXO = 'recibo_';
-
-/** Dita a regra dos três identificadores num lugar só: dica e erro leem daqui. */
-const REGRA_IDENTIFICADORES =
-  'Preencha ao menos um destes três: nº do auto, nº da notificação ou o RENAINF do bloco anterior.';
 
 type ViaCepResponse = {
   cep: string;
@@ -698,15 +696,15 @@ const Form = () => {
     }
 
     // At least one identification number required
-    if (!formData.autoInfracao.trim() && !formData.renainf.trim() && !formData.notificacaoPenalidade.trim()) {
+    if (!formData.autoInfracao.trim() && !formData.renainf.trim() && !notificacaoDePenalidade(formData.estagio, formData.notificacaoPenalidade)) {
       /*
-       * Mesma frase da dica que já está sob os três campos, palavra por palavra:
+       * Mesma frase da dica que já está sob os campos, palavra por palavra:
        * a dica descreve a regra melhor do que qualquer reformulação (ela até
        * localiza o RENAINF, que mora no bloco anterior), e escrever uma segunda
        * versão só criaria dois vocabulários para a mesma exigência. O que muda
        * no erro é a cor, o `aria-invalid` e o foco — não o texto.
        */
-      const msg = REGRA_IDENTIFICADORES;
+      const msg = regraDosIdentificadores(formData.estagio);
       newErrors.autoInfracao = msg;
       newErrors.renainf = msg;
       newErrors.notificacaoPenalidade = msg;
@@ -744,7 +742,7 @@ const Form = () => {
 
       orgao_autuador: data.orgaoAutuador.trim() || null,
       numero_auto: data.autoInfracao.toUpperCase().replace(/[^A-Z0-9]/g, '') || null,
-      notificacao_penalidade: data.notificacaoPenalidade.toUpperCase().replace(/[^A-Z0-9]/g, '') || null,
+      notificacao_penalidade: notificacaoDePenalidade(data.estagio, data.notificacaoPenalidade).toUpperCase().replace(/[^A-Z0-9]/g, '') || null,
       data_infracao: toLocalIso(data.dataHora),
       local_infracao: data.localSentido.trim() || null,
       placa: data.placa.toUpperCase().replace(/\s+/g, '') || null,
@@ -1736,28 +1734,30 @@ const Form = () => {
                 {lida('autoInfracao')}
               </div>
 
-              <div>
-                <label className="form-label" htmlFor="notificacaoPenalidade">
-                  Nº da notificação de penalidade
-                </label>
-                <input
-                  type="text"
-                  id="notificacaoPenalidade"
-                  name="notificacaoPenalidade"
-                  value={formData.notificacaoPenalidade}
-                  onChange={handleInputChange}
-                  className="form-input form-input--code"
-                  maxLength={30}
-                  aria-invalid={Boolean(errors.notificacaoPenalidade)}
-                  aria-describedby="hint-identificadores"
-                />
-              </div>
+              {formData.estagio === RECURSO_JARI && (
+                <div>
+                  <label className="form-label" htmlFor="notificacaoPenalidade">
+                    Nº da notificação de penalidade
+                  </label>
+                  <input
+                    type="text"
+                    id="notificacaoPenalidade"
+                    name="notificacaoPenalidade"
+                    value={formData.notificacaoPenalidade}
+                    onChange={handleInputChange}
+                    className="form-input form-input--code"
+                    maxLength={30}
+                    aria-invalid={Boolean(errors.notificacaoPenalidade)}
+                    aria-describedby="hint-identificadores"
+                  />
+                </div>
+              )}
 
               <p
                 className={`form-field--wide ${errors.autoInfracao ? 'form-error' : 'form-hint'}`}
                 id="hint-identificadores"
               >
-                {REGRA_IDENTIFICADORES}
+                {regraDosIdentificadores(formData.estagio)}
               </p>
 
               <div>
