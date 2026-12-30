@@ -90,7 +90,6 @@ Decisões jurídicas do Klaus primeiro; o pipeline só chega ao cliente depois d
 
 - *Menor:* o enchimento sobre o art. 281-A (prazo da defesa, fora de discussão) voltou no teste de 07/10, depois de 0 em 60 peças nas rodadas de 05/10, e de novo no de 08/10 (ausente no de 09/10). → Sessão de 07/10/2026
 - *Menor:* cidade e estado do cliente ainda vão à DeepSeek, e a redação não usa. → Sessão de 27/12/2026
-- **Publicar as regras `REGRA_DEFESA`, `REGRA_DEFESA_PREVIA` e `REGRA_DADOS_DO_AUTO`** — só o contêiner do pipeline. → Sessão de 30/12/2026
 - *Menor:* algumas peças ainda dizem que o auto "não traz" o que só falta no formulário, mesmo com a `REGRA_DADOS_DO_AUTO`. → Sessão de 30/12/2026
 - **Art. 61, § 1º, contra o cliente** — com relato de "não vi placa", 3 de 12 peças fictícias lembram os limites que valem sem sinalização (60 km/h na via arterial, por exemplo), o que pode agravar a infração. Falta proibir no prompt e medir. → Sessão de 30/12/2026
 - *Menor:* `remover_frases_de_quem_dirigia` não pega "viajava como passageira", só o masculino. → Sessão de 27/12/2026
