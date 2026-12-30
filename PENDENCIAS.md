@@ -91,7 +91,6 @@ Decisões jurídicas do Klaus primeiro; o pipeline só chega ao cliente depois d
 - *Menor:* o enchimento sobre o art. 281-A (prazo da defesa, fora de discussão) voltou no teste de 07/10, depois de 0 em 60 peças nas rodadas de 05/10, e de novo no de 08/10 (ausente no de 09/10). → Sessão de 07/10/2026
 - *Menor:* cidade e estado do cliente ainda vão à DeepSeek, e a redação não usa. → Sessão de 27/12/2026
 - *Menor:* algumas peças ainda dizem que o auto "não traz" o que só falta no formulário, mesmo com a `REGRA_DADOS_DO_AUTO`. → Sessão de 30/12/2026
-- **Publicar a correção do nº da notificação de penalidade na defesa prévia** — só o contêiner do pipeline; o site ainda roda só local. → Sessão de 30/12/2026
 - *Menor:* `remover_frases_de_quem_dirigia` não pega "viajava como passageira", só o masculino. → Sessão de 27/12/2026
 - **Cliente que dirigia, mas não é o dono do carro** (o filho com o carro do pai): a notificação vem no nome do dono e a peça sai no nome de quem preencheu, que ainda não foi indicado como condutor. Questão de legitimidade, com o rito da indicação no CONTRAN (não conferido). *Decisão do Klaus.* → Sessão de 05/10/2026 (relato e condutor)
 - **Confirmar com um auto real a dica do campo "Vel. considerada"** (texto genérico hoje) e se todo auto de radar do RJ imprime a considerada. → Sessão de 30/09/2026 (velocidade considerada)
