@@ -33,7 +33,6 @@ Lista bruta do que ainda está em aberto. O contexto de cada item está no `PROG
 ## Robustez do fluxo
 
 
-- **Teste real do aviso e do reenvio** — derrubar o SMTP num pedido de teste, receber o aviso e reenviar pelo comando. *Com o Klaus.* → Sessão de 28/12/2026
 - **O aviso depende do servidor e do SMTP** — com a máquina desligada ninguém varre, e com a Resend fora do ar o aviso só sai quando ela voltar. Um verificador externo gratuito de `/health` cobre a primeira parte; junto com o #11. → Sessão de 28/12/2026
 - **`ALERTA_EMAIL` no `.env.production` e no `.env.vps`** — sem ela, a varredura não roda (o log avisa ao subir). → Sessão de 28/12/2026
 - **#6 Sem fila durável no pipeline** — processo morto entre `202` e `finish` deixa o caso em `generating`. → Sessão de 31/08/2026
@@ -91,6 +90,7 @@ Decisões jurídicas do Klaus primeiro; o pipeline só chega ao cliente depois d
 
 - *Menor:* o enchimento sobre o art. 281-A (prazo da defesa, fora de discussão) voltou no teste de 07/10, depois de 0 em 60 peças nas rodadas de 05/10, e de novo no de 08/10 (ausente no de 09/10). → Sessão de 07/10/2026
 - *Menor:* cidade e estado do cliente ainda vão à DeepSeek, e a redação não usa. → Sessão de 27/12/2026
+- *Menor:* no teste de 29/12, uma defesa prévia terminou pedindo para "afastar a penalidade aplicada"; nesse estágio ainda não há penalidade. Está nos fundamentos, escritos pelo modelo; o pedido, do código, saiu certo. → Sessão de 28/12/2026
 - *Menor:* `remover_frases_de_quem_dirigia` não pega "viajava como passageira", só o masculino. → Sessão de 27/12/2026
 - **Cliente que dirigia, mas não é o dono do carro** (o filho com o carro do pai): a notificação vem no nome do dono e a peça sai no nome de quem preencheu, que ainda não foi indicado como condutor. Questão de legitimidade, com o rito da indicação no CONTRAN (não conferido). *Decisão do Klaus.* → Sessão de 05/10/2026 (relato e condutor)
 - **Confirmar com um auto real a dica do campo "Vel. considerada"** (texto genérico hoje) e se todo auto de radar do RJ imprime a considerada. → Sessão de 30/09/2026 (velocidade considerada)

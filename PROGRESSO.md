@@ -120,7 +120,7 @@ Detalhe de cada um na entrada de sessão correspondente, ao fim do arquivo.
 
 ## Sessão de 28/12/2026 — Aviso e reenvio de caso pago sem entrega (branch `feat/ocr-notificacao`)
 
-Spec `docs/superpowers/specs/2026-12-27-caso-pago-sem-entrega-design.md`, aprovada pelo Klaus: aviso só para ele, reenvio manual, cliente não é avisado. Publicado em 29/12/2026, com autorização do Klaus: migration na nuvem, depois os contêineres. Conferido: varredura ligada e sem caso parado, comando recusando um caso já entregue, funções fechadas para a chave anônima. Falta o teste real (`PENDENCIAS.md`).
+Spec `docs/superpowers/specs/2026-12-27-caso-pago-sem-entrega-design.md`, aprovada pelo Klaus: aviso só para ele, reenvio manual, cliente não é avisado. Publicado em 29/12/2026, com autorização do Klaus: migration na nuvem, depois os contêineres. Conferido: varredura ligada e sem caso parado, comando recusando um caso já entregue, funções fechadas para a chave anônima. Teste real aprovado na noite de 29/12 (`CASO_696db51f…`, sandbox do Stripe): com o SMTP do contêiner desligado, a peça foi gerada, o e-mail falhou três vezes e o caso foi a `failed`; o aviso não saiu nem marcou o caso. Religado, o aviso saiu em 6 s. O Klaus rodou o comando: um só e-mail ao cliente, PDF com o mesmo sha256, caso `completed`. No registro, nenhum dos sete dados pessoais foi ao modelo, e a peça os traz. O pedido veio sem relato.
 
 - **Aviso:** `pipeline/alerta.py`, ligado no `main.py`, consulta a cada 5 minutos e manda um e-mail por lote para `ALERTA_EMAIL`. Marca `alertado_em` só depois do envio aceito.
 - **Reenvio:** `docker exec -it deploy-pipeline-1 python reenviar.py CASO_…`. Com PDF, confere o sha256 e reenvia; sem PDF, refaz pelo caminho normal.
@@ -130,7 +130,7 @@ Spec `docs/superpowers/specs/2026-12-27-caso-pago-sem-entrega-design.md`, aprova
 
 ## Sessão de 27/12/2026 — Correções pequenas enquanto o Klaus estava fora (branch `feat/ocr-notificacao`)
 
-Publicada em 28/12/2026, com autorização do Klaus: commits no GitHub e contêineres do pipeline e do Express reconstruídos. Conferido: o código do contêiner é o do repositório, o pipeline lê um caso real pelo Express, e o túnel responde (401 sem assinatura). Falta um pedido completo, do pagamento ao e-mail, com esta versão. A nuvem não mudou.
+Publicada em 28/12/2026, com autorização do Klaus: commits no GitHub e contêineres do pipeline e do Express reconstruídos. Conferido: o código do contêiner é o do repositório, o pipeline lê um caso real pelo Express, e o túnel responde (401 sem assinatura). O pedido completo com esta versão foi feito em 29/12 (sessão de 28/12). A nuvem não mudou.
 
 - **Peça sem IA:** com `PIPELINE_ENV=production` e sem `DEEPSEEK_API_KEY`, o caso vai a `failed` em vez de mandar um PDF com o aviso "Modo sem IA" a quem pagou.
 - **#26 Express:** variável real do ambiente ganha do `.env.local`, como no Vite e no pipeline. A leitura foi para `server/src/env.ts`, com testes (`npm test --prefix server`); a imagem do Express subiu num contêiner de teste.
