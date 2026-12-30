@@ -128,6 +128,7 @@ No pedido de teste (`CASO_301a1e4f…`), a IA escreveu que "se mostra regular a 
 - **`REGRA_DADOS_DO_AUTO`**, em toda peça (pedido do Klaus, no mesmo dia): a peça dizia que o auto "não traz" o que só faltava no formulário. O modelo agora sabe que não vê o documento e escreve "cabe ao órgão autuador demonstrar que…". Medição em mais 96 peças, com um filtro largo, que pega também usos legítimos: 80 antes, 25 depois; lidas as 25, parte é legítima (contradição entre números do auto, hipóteses) e parte ainda escapa. O relato segue narrado em 12 de 12.
 - **Achado:** com relato de "não vi placa", 3 de 12 peças lembram os limites do art. 61, § 1º, para via sem sinalização (`PENDENCIAS.md`). Já ocorria com as instruções originais.
 - Pipeline: 339 testes. Publicado em 30/12/2026, com autorização do Klaus (só o contêiner do pipeline).
+- **`REGRA_LIMITE_DA_VIA`**, só quando o art. 61 está na base (multa de velocidade): de "não vi placa", a peça passava aos limites do art. 61, § 1º, para via sem sinalização (60 km/h na arterial), menores que o do auto. Agora do art. 61 usa só a exigência de sinalização, e o argumento é o art. 90. O artigo segue inteiro na base (aprovação do Klaus). Medição, 96 peças de velocidade de cada lado, 4 relatos: 11 citavam esses limites antes, 0 depois; o art. 90 passou de 74 para 94. Pipeline: 341 testes. **Esta regra ainda não foi publicada.**
 
 ## Sessão de 29/12/2026 — Escolhas do cliente no registro de auditoria (branch `feat/ocr-notificacao`)
 

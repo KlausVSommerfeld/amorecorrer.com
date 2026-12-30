@@ -19,6 +19,7 @@ from prompt import (
     REGRA_DADOS_DO_AUTO,
     REGRA_DEFESA,
     REGRA_DEFESA_PREVIA,
+    REGRA_LIMITE_DA_VIA,
     REGRA_LOCAL,
     REGRA_RELATO,
     limpar_relato,
@@ -227,6 +228,14 @@ class TestBaseLegalNoPrompt(unittest.TestCase):
         for args in ((False,), (True, CASO["verificacao_medidor"])):
             with self.subTest(args=args):
                 self.assertIn(REGRA_DADOS_DO_AUTO, system_prompt(*args))
+
+    def test_limite_sem_sinalizacao_nunca_e_lembrado(self):
+        # 30/12/2026: "não vi placa" virava "o art. 61, § 1º, fixa 60 km/h nas arteriais",
+        # um limite menor que o do auto, contra o cliente.
+        self.assertIn("Não mencione os limites que o § 1º", REGRA_LIMITE_DA_VIA)
+        self.assertIn("art. 90", REGRA_LIMITE_DA_VIA)
+        self.assertEqual(system_prompt(False, limite_da_via=True), PROMPT_ANTIGO + REGRA_LIMITE_DA_VIA)
+        self.assertNotIn(REGRA_LIMITE_DA_VIA, system_prompt(False))
 
     def test_defesa_previa_ainda_nao_tem_penalidade(self):
         # 29/12/2026: uma defesa prévia pediu para "afastar a penalidade aplicada".

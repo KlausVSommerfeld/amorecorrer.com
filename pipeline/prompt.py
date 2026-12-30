@@ -83,6 +83,17 @@ REGRA_DEFESA_PREVIA = (
     "penalidade; fale da autuação e do auto de infração."
 )
 
+# Só com o art. 61 na base, isto é, na multa de velocidade (30/12/2026): do relato "não
+# vi placa", a peça passava aos limites do § 1º para via sem sinalização, que podem ser
+# menores que o do auto e agravar a infração.
+REGRA_LIMITE_DA_VIA = (
+    " Do art. 61, use só a exigência de que a velocidade máxima seja indicada por "
+    "sinalização. Não mencione os limites que o § 1º prevê para vias sem sinalização, nem "
+    "diga que algum limite valeria na falta de placa, nem peça a classificação da via: esses "
+    "limites podem ser menores que o do auto e agravar a situação do autuado. Quando o relato "
+    "falar de placa ausente, encoberta ou não vista, o argumento é o do art. 90."
+)
+
 # Só entram com RADAR_TESE_ATIVA ligada. Base legal conferida no texto oficial
 # do CTB (CTB-compilado_files/l9503compilado.htm → saida/ctb.json); o número da resolução do
 # CONTRAN sobre verificação metrológica NÃO foi confirmado e fica proibido.
@@ -260,6 +271,7 @@ def system_prompt(
     cliente_conduzia: bool | None = None,
     cliente_passageiro: bool | None = None,
     defesa_previa: bool = False,
+    limite_da_via: bool = False,
 ) -> str:
     # As regras do radar só entram quando há bloco: sem ele, qualquer menção
     # ao tema no prompt bastou para o modelo discutir o tema (24/09/2026).
@@ -274,6 +286,7 @@ def system_prompt(
         + REGRA_LOCAL
         + regra_condutor(cliente_conduzia, cliente_passageiro)
         + (REGRA_DEFESA_PREVIA if defesa_previa else "")
+        + (REGRA_LIMITE_DA_VIA if limite_da_via else "")
         + (REGRA_SEM_ENQUADRAMENTO if sem_enquadramento else "")
         + (REGRAS_RADAR if com_bloco else "")
     )

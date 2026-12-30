@@ -377,6 +377,7 @@ async def run_dispatch_pipeline(body_text: str) -> None:
                 cliente_conduzia=conduzia if isinstance(conduzia, bool) else None,
                 cliente_passageiro=passageiro,
                 defesa_previa=str(case.get("especie_documento") or "").strip() == DEFESA_PREVIA,
+                limite_da_via="61" in base.artigos,
             )
             registro.sistema, registro.usuario = sistema, usuario
 

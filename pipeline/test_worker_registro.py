@@ -214,6 +214,12 @@ class TestWorkerRegistro(unittest.TestCase):
                 self.rodar(case={"especie_documento": estagio})
                 self.assertEqual(prompt.REGRA_DEFESA_PREVIA in self.registros()[-1]["ia"]["sistema"], tem)
 
+    def test_regra_do_limite_da_via_so_na_multa_de_velocidade(self):
+        for amparo, tem in (("art. 218, I", True), ("art. 208", False), ("texto livre", False)):
+            with self.subTest(amparo=amparo):
+                self.rodar(case={"amparo_legal": amparo})
+                self.assertEqual(prompt.REGRA_LIMITE_DA_VIA in self.registros()[-1]["ia"]["sistema"], tem)
+
     def test_falha_do_registro_nao_impede_o_email(self):
         def upload(caminho):
             if caminho.endswith(".json"):
