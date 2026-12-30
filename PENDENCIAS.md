@@ -81,7 +81,7 @@ Spec e plano de 2026-10-23; branch `feat/ocr-notificacao`. Nada vai ao ar antes 
 
 Spec e plano de 2026-12-24.
 
-- **Publicar as escolhas do cliente** — migration `20261229000000` → contêiner do pipeline → `form-submit`, nessa ordem; depois, um pedido de teste e conferir `escolhas_do_cliente` no JSON. → Sessão de 29/12/2026
+- **Testar as escolhas do cliente num pedido completo** — conferir `escolhas_do_cliente` no JSON e, sem relato, a linha nova no e-mail. Publicado em 30/12/2026. → Sessão de 29/12/2026
 - **Privacidade e exclusão a pedido** — os registros ficam até o cliente pedir a exclusão dos dados (decisão do Klaus, 26/12/2026). A seção 6 da política já diz isso (27/12/2026); convém um advogado conferir a guarda sem prazo antes do lançamento. Roteiro em rascunho: `docs/exclusao-a-pedido.md`, aguardando o Klaus. → Sessão de 24/12/2026
 - *Menores da revisão final:* rascunho cortado pelo limite de tokens não entra no registro (`texto_da_resposta` lança antes; só fica o motivo da falha); `upload_to_storage` não tem teste próprio (os testes do worker a substituem), e uma quebra ali só apareceria como aviso no log. → Sessão de 24/12/2026
 

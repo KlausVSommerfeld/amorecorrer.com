@@ -126,7 +126,7 @@ No teste real, o relato veio nulo e o registro não dizia se o Klaus o tinha dis
 - **E-mail:** sem relato, o bloco "O que você nos informou" diz "Seu relato: nenhum. A defesa usa só os dados do auto."
 - **Testes:** pipeline 335, `radar:test` 210, `tsc` sem erro; pgTAP de RLS 53, entrega 29 e aviso 30, com a migration no banco local.
 
-**Não publicado.** Ordem: migration → pipeline → `form-submit` → site. Com a Edge antes do pipeline, a coluna iria crua à IA.
+Publicado em 30/12/2026, com autorização do Klaus, nesta ordem: migration → contêiner do pipeline → `form-submit` (com a Edge antes do pipeline, a coluna iria crua à IA). Falta um pedido de teste (`PENDENCIAS.md`).
 
 ## Sessão de 28/12/2026 — Aviso e reenvio de caso pago sem entrega (branch `feat/ocr-notificacao`)
 
