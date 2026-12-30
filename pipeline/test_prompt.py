@@ -16,6 +16,7 @@ from prompt import (
     REGRA_CONDUTOR_NAO,
     REGRA_CONDUTOR_PASSAGEIRO,
     REGRA_CONDUTOR_SIM,
+    REGRA_DADOS_DO_AUTO,
     REGRA_DEFESA,
     REGRA_DEFESA_PREVIA,
     REGRA_LOCAL,
@@ -42,7 +43,7 @@ from verificacao import INSTRUCAO_EXIBICAO
 # enquadramento (30/09/2026) e as do relato, do local e do condutor (05/10/2026).
 # Sem resposta sobre o condutor, vale a regra do "não".
 PROMPT_ANTIGO = (
-    SYSTEM_PROMPT_BASE + REGRA_BASE_LEGAL + REGRA_ENQUADRAMENTO + REGRA_DEFESA
+    SYSTEM_PROMPT_BASE + REGRA_BASE_LEGAL + REGRA_ENQUADRAMENTO + REGRA_DEFESA + REGRA_DADOS_DO_AUTO
     + REGRA_RELATO + REGRA_LOCAL + REGRA_CONDUTOR_NAO
 )
 
@@ -218,6 +219,14 @@ class TestBaseLegalNoPrompt(unittest.TestCase):
             for previa in (True, False):
                 with self.subTest(args=args, previa=previa):
                     self.assertIn(REGRA_DEFESA, system_prompt(*args, defesa_previa=previa))
+
+    def test_o_que_falta_no_formulario_nao_falta_no_auto(self):
+        # 30/12/2026: "a notificação não traz a descrição da conduta", sem ver o papel.
+        self.assertIn("não o documento", REGRA_DADOS_DO_AUTO)
+        self.assertIn("cabe ao órgão autuador demonstrar", REGRA_DADOS_DO_AUTO)
+        for args in ((False,), (True, CASO["verificacao_medidor"])):
+            with self.subTest(args=args):
+                self.assertIn(REGRA_DADOS_DO_AUTO, system_prompt(*args))
 
     def test_defesa_previa_ainda_nao_tem_penalidade(self):
         # 29/12/2026: uma defesa prévia pediu para "afastar a penalidade aplicada".
@@ -494,7 +503,8 @@ class TestRegrasDoRelato(unittest.TestCase):
     def test_ordem_completa(self):
         self.assertEqual(
             system_prompt(True, CASO["verificacao_medidor"], sem_enquadramento=True, cliente_conduzia=True),
-            SYSTEM_PROMPT_BASE + REGRA_BASE_LEGAL + REGRA_ENQUADRAMENTO + REGRA_DEFESA + REGRA_RELATO
+            SYSTEM_PROMPT_BASE + REGRA_BASE_LEGAL + REGRA_ENQUADRAMENTO + REGRA_DEFESA
+            + REGRA_DADOS_DO_AUTO + REGRA_RELATO
             + REGRA_LOCAL + REGRA_CONDUTOR_SIM + REGRA_SEM_ENQUADRAMENTO + REGRAS_RADAR,
         )
 

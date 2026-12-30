@@ -64,6 +64,17 @@ REGRA_DEFESA = (
     "tempestivos, nem que a infração ocorreu ou ficou comprovada. Se um ponto não ajuda a "
     "defesa, omita-o em vez de comentá-lo. Também não afirme irregularidade que os dados não mostrem."
 )
+# Em toda peça (30/12/2026): o modelo só vê os campos digitados e escrevia que "a
+# notificação não traz a descrição da conduta". Se o papel trouxer, o argumento cai.
+REGRA_DADOS_DO_AUTO = (
+    " Os dados do caso são só os campos que foram digitados, não o documento: o auto e a "
+    "notificação podem trazer mais do que você vê. Por isso, não afirme que o auto, a "
+    "notificação, os autos ou os dados não trazem, não indicam, não descrevem ou não comprovam "
+    "algo, nem que há ausência ou falta de sinalização, descrição, prova ou registro de "
+    "infração anterior. Transforme esse argumento em ônus do órgão: \"cabe ao órgão autuador "
+    "demonstrar que \". Continue apontando a contradição entre dados que constam do caso e o "
+    "que o relato afirma, como afirmação do autuado."
+)
 # Só na defesa prévia, escolhida pelo código (29/12/2026): a peça pedia para "afastar
 # a penalidade aplicada" antes de existir penalidade.
 REGRA_DEFESA_PREVIA = (
@@ -258,6 +269,7 @@ def system_prompt(
         + REGRA_BASE_LEGAL
         + REGRA_ENQUADRAMENTO
         + REGRA_DEFESA
+        + REGRA_DADOS_DO_AUTO
         + REGRA_RELATO
         + REGRA_LOCAL
         + regra_condutor(cliente_conduzia, cliente_passageiro)

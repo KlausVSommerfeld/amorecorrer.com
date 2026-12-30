@@ -125,8 +125,9 @@ No pedido de teste (`CASO_301a1e4f…`), a IA escreveu que "se mostra regular a 
 - **`REGRA_DEFESA`**, em toda peça: não afirmar que ato do órgão é regular, válido ou tempestivo, nem que a infração ocorreu; omitir o que não ajuda; não inventar irregularidade.
 - **`REGRA_DEFESA_PREVIA`**, só na defesa prévia (o worker escolhe pelo `especie_documento`): ainda não há penalidade.
 - **Medição** no DeepSeek, 96 peças fictícias de cada lado (8 casos, os dois estágios), filtro mais leitura das frases: admissão de regularidade em 5 peças antes e 0 depois; "penalidade/sanção aplicada" na defesa prévia em 2 de 48 antes e 0 depois. Nenhum erro nem refação. O defeito é raro: zero em 96 não garante que nunca volte.
-- **Achado:** a peça diz que o auto "não traz" informação que só falta no formulário (`PENDENCIAS.md`).
-- Pipeline: 338 testes. **Não publicado.**
+- **`REGRA_DADOS_DO_AUTO`**, em toda peça (pedido do Klaus, no mesmo dia): a peça dizia que o auto "não traz" o que só faltava no formulário. O modelo agora sabe que não vê o documento e escreve "cabe ao órgão autuador demonstrar que…". Medição em mais 96 peças, com um filtro largo, que pega também usos legítimos: 80 antes, 25 depois; lidas as 25, parte é legítima (contradição entre números do auto, hipóteses) e parte ainda escapa. O relato segue narrado em 12 de 12.
+- **Achado:** com relato de "não vi placa", 3 de 12 peças lembram os limites do art. 61, § 1º, para via sem sinalização (`PENDENCIAS.md`). Já ocorria com as instruções originais.
+- Pipeline: 339 testes. **Não publicado.**
 
 ## Sessão de 29/12/2026 — Escolhas do cliente no registro de auditoria (branch `feat/ocr-notificacao`)
 
