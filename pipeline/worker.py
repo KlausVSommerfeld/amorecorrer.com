@@ -19,7 +19,7 @@ from supabase import create_client
 
 from config import settings
 from hmac_utils import hmac_sha256_hex
-from peca import corpo_do_email, montar_peca
+from peca import DEFESA_PREVIA, corpo_do_email, montar_peca
 from base_legal import cabe_advertencia, carregar_ctb, montar_base
 from tabela_enquadramentos import carregar_tabela
 from conferencia import gerar_com_conferencia, resumo_alertas
@@ -376,6 +376,7 @@ async def run_dispatch_pipeline(body_text: str) -> None:
                 sem_enquadramento=base.enquadramento is None,
                 cliente_conduzia=conduzia if isinstance(conduzia, bool) else None,
                 cliente_passageiro=passageiro,
+                defesa_previa=str(case.get("especie_documento") or "").strip() == DEFESA_PREVIA,
             )
             registro.sistema, registro.usuario = sistema, usuario
 

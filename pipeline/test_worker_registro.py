@@ -208,6 +208,12 @@ class TestWorkerRegistro(unittest.TestCase):
         self.assertEqual(d["dados_do_cliente"]["escolhas_do_cliente"], escolhas)
         self.assertNotIn("dispensou", d["ia"]["usuario"] + d["ia"]["sistema"])
 
+    def test_regra_da_defesa_previa_so_na_defesa_previa(self):
+        for estagio, tem in ((peca.DEFESA_PREVIA, True), (peca.RECURSO_JARI, False), ("outro", False)):
+            with self.subTest(estagio=estagio):
+                self.rodar(case={"especie_documento": estagio})
+                self.assertEqual(prompt.REGRA_DEFESA_PREVIA in self.registros()[-1]["ia"]["sistema"], tem)
+
     def test_falha_do_registro_nao_impede_o_email(self):
         def upload(caminho):
             if caminho.endswith(".json"):

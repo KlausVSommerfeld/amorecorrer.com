@@ -16,6 +16,8 @@ from prompt import (
     REGRA_CONDUTOR_NAO,
     REGRA_CONDUTOR_PASSAGEIRO,
     REGRA_CONDUTOR_SIM,
+    REGRA_DEFESA,
+    REGRA_DEFESA_PREVIA,
     REGRA_LOCAL,
     REGRA_RELATO,
     limpar_relato,
@@ -40,7 +42,7 @@ from verificacao import INSTRUCAO_EXIBICAO
 # enquadramento (30/09/2026) e as do relato, do local e do condutor (05/10/2026).
 # Sem resposta sobre o condutor, vale a regra do "não".
 PROMPT_ANTIGO = (
-    SYSTEM_PROMPT_BASE + REGRA_BASE_LEGAL + REGRA_ENQUADRAMENTO
+    SYSTEM_PROMPT_BASE + REGRA_BASE_LEGAL + REGRA_ENQUADRAMENTO + REGRA_DEFESA
     + REGRA_RELATO + REGRA_LOCAL + REGRA_CONDUTOR_NAO
 )
 
@@ -207,6 +209,21 @@ class TestBaseLegalNoPrompt(unittest.TestCase):
         for args in ((False,), (True, CASO["verificacao_medidor"])):
             with self.subTest(args=args):
                 self.assertIn(REGRA_ENQUADRAMENTO, system_prompt(*args))
+
+    def test_nunca_admite_regularidade_em_peca_nenhuma(self):
+        # 30/12/2026: "de modo que se mostra regular a instauração do prazo defensivo".
+        self.assertIn("não afirme que a autuação", REGRA_DEFESA)
+        self.assertIn("não afirme irregularidade que os dados não mostrem", REGRA_DEFESA)
+        for args in ((False,), (True, CASO["verificacao_medidor"])):
+            for previa in (True, False):
+                with self.subTest(args=args, previa=previa):
+                    self.assertIn(REGRA_DEFESA, system_prompt(*args, defesa_previa=previa))
+
+    def test_defesa_previa_ainda_nao_tem_penalidade(self):
+        # 29/12/2026: uma defesa prévia pediu para "afastar a penalidade aplicada".
+        self.assertIn("ainda não há penalidade", REGRA_DEFESA_PREVIA)
+        self.assertEqual(system_prompt(False, defesa_previa=True), PROMPT_ANTIGO + REGRA_DEFESA_PREVIA)
+        self.assertNotIn(REGRA_DEFESA_PREVIA, system_prompt(False))
 
     def test_sem_enquadramento_proibe_o_artigo_da_infracao(self):
         self.assertIn("não cite o artigo da infração", REGRA_SEM_ENQUADRAMENTO)
@@ -477,7 +494,7 @@ class TestRegrasDoRelato(unittest.TestCase):
     def test_ordem_completa(self):
         self.assertEqual(
             system_prompt(True, CASO["verificacao_medidor"], sem_enquadramento=True, cliente_conduzia=True),
-            SYSTEM_PROMPT_BASE + REGRA_BASE_LEGAL + REGRA_ENQUADRAMENTO + REGRA_RELATO
+            SYSTEM_PROMPT_BASE + REGRA_BASE_LEGAL + REGRA_ENQUADRAMENTO + REGRA_DEFESA + REGRA_RELATO
             + REGRA_LOCAL + REGRA_CONDUTOR_SIM + REGRA_SEM_ENQUADRAMENTO + REGRAS_RADAR,
         )
 

@@ -55,6 +55,23 @@ REGRA_ENQUADRAMENTO = (
     "velocidade: use apenas o que vier no bloco sobre o enquadramento, quando houver."
 )
 
+# Em toda peça (30/12/2026): numa peça real, o modelo escreveu que "se mostra
+# regular a instauração do prazo defensivo" — uma defesa admitindo, contra o
+# cliente, a regularidade do que contesta. O fim da regra evita o erro oposto.
+REGRA_DEFESA = (
+    " A peça defende o autuado: não afirme que a autuação, a notificação, os prazos, a "
+    "sinalização, a medição ou qualquer ato do órgão são regulares, válidos, corretos ou "
+    "tempestivos, nem que a infração ocorreu ou ficou comprovada. Se um ponto não ajuda a "
+    "defesa, omita-o em vez de comentá-lo. Também não afirme irregularidade que os dados não mostrem."
+)
+# Só na defesa prévia, escolhida pelo código (29/12/2026): a peça pedia para "afastar
+# a penalidade aplicada" antes de existir penalidade.
+REGRA_DEFESA_PREVIA = (
+    " Este caso está na defesa prévia: ainda não há penalidade nem multa aplicada. Não "
+    "escreva \"penalidade aplicada\", \"multa imposta\" nem que a defesa afasta ou cancela a "
+    "penalidade; fale da autuação e do auto de infração."
+)
+
 # Só entram com RADAR_TESE_ATIVA ligada. Base legal conferida no texto oficial
 # do CTB (CTB-compilado_files/l9503compilado.htm → saida/ctb.json); o número da resolução do
 # CONTRAN sobre verificação metrológica NÃO foi confirmado e fica proibido.
@@ -231,6 +248,7 @@ def system_prompt(
     sem_enquadramento: bool = False,
     cliente_conduzia: bool | None = None,
     cliente_passageiro: bool | None = None,
+    defesa_previa: bool = False,
 ) -> str:
     # As regras do radar só entram quando há bloco: sem ele, qualquer menção
     # ao tema no prompt bastou para o modelo discutir o tema (24/09/2026).
@@ -239,9 +257,11 @@ def system_prompt(
         SYSTEM_PROMPT_BASE
         + REGRA_BASE_LEGAL
         + REGRA_ENQUADRAMENTO
+        + REGRA_DEFESA
         + REGRA_RELATO
         + REGRA_LOCAL
         + regra_condutor(cliente_conduzia, cliente_passageiro)
+        + (REGRA_DEFESA_PREVIA if defesa_previa else "")
         + (REGRA_SEM_ENQUADRAMENTO if sem_enquadramento else "")
         + (REGRAS_RADAR if com_bloco else "")
     )

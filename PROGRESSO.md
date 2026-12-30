@@ -118,6 +118,16 @@ Detalhe de cada um na entrada de sessão correspondente, ao fim do arquivo.
 - **Dois conjuntos de `.env`** (pendência 13) — decidir o canônico e apagar o outro.
 - **`tests/edge-functions/README.md` desatualizado** — e nenhum dos quatro scripts cobre PDF ou e-mail.
 
+## Sessão de 30/12/2026 — A peça não admite regularidade (branch `feat/ocr-notificacao`)
+
+No pedido de teste (`CASO_301a1e4f…`), a IA escreveu que "se mostra regular a instauração do prazo defensivo"; na véspera, uma defesa prévia pediu para "afastar a penalidade aplicada", que ainda não existia.
+
+- **`REGRA_DEFESA`**, em toda peça: não afirmar que ato do órgão é regular, válido ou tempestivo, nem que a infração ocorreu; omitir o que não ajuda; não inventar irregularidade.
+- **`REGRA_DEFESA_PREVIA`**, só na defesa prévia (o worker escolhe pelo `especie_documento`): ainda não há penalidade.
+- **Medição** no DeepSeek, 96 peças fictícias de cada lado (8 casos, os dois estágios), filtro mais leitura das frases: admissão de regularidade em 5 peças antes e 0 depois; "penalidade/sanção aplicada" na defesa prévia em 2 de 48 antes e 0 depois. Nenhum erro nem refação. O defeito é raro: zero em 96 não garante que nunca volte.
+- **Achado:** a peça diz que o auto "não traz" informação que só falta no formulário (`PENDENCIAS.md`).
+- Pipeline: 338 testes. **Não publicado.**
+
 ## Sessão de 29/12/2026 — Escolhas do cliente no registro de auditoria (branch `feat/ocr-notificacao`)
 
 No teste real, o relato veio nulo e o registro não dizia se o Klaus o tinha dispensado ou se o texto se perdera (ele dispensou). O site não enviava a opção marcada.
