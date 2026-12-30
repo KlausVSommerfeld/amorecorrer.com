@@ -102,6 +102,7 @@ export type Database = {
           dup_guard: string | null
           email: string
           endereco: string | null
+          escolhas_do_cliente: Json | null
           especie_documento: string | null
           estado: string | null
           expedida_em: string | null
@@ -149,6 +150,7 @@ export type Database = {
           dup_guard?: string | null
           email: string
           endereco?: string | null
+          escolhas_do_cliente?: Json | null
           especie_documento?: string | null
           estado?: string | null
           expedida_em?: string | null
@@ -195,6 +197,7 @@ export type Database = {
           dup_guard?: string | null
           email?: string
           endereco?: string | null
+          escolhas_do_cliente?: Json | null
           especie_documento?: string | null
           estado?: string | null
           expedida_em?: string | null

@@ -53,3 +53,28 @@ export function dataLimiteProtocolo(valor: unknown, dataInfracao: unknown, agora
 export function codigoEnquadramento(valor: unknown): string | null {
   return typeof valor === "string" && /^\d{4}-\d$/.test(valor) ? valor : null;
 }
+
+/**
+ * `escolhas_do_cliente` — o que o cliente marcou no site e não tem coluna própria.
+ * Só auditoria: não decide nada. Chave ou valor desconhecido não entra (a coluna é
+ * jsonb e o corpo vem do navegador); sem nenhum valor conhecido, null. O envio nunca
+ * é recusado por causa deste campo.
+ */
+const ESCOLHAS: Record<string, readonly string[]> = {
+  relato: ["contou", "dispensou"],
+  multa_de_radar: ["sim", "nao"],
+  dados_do_auto: ["leitura", "digitados"],
+  enquadramento: ["lista", "digitado"],
+};
+
+export function escolhasDoCliente(valor: unknown): Record<string, string | null> | null {
+  if (typeof valor !== "object" || valor === null) return null;
+  const cru = valor as Record<string, unknown>;
+  const escolhas = Object.fromEntries(
+    Object.entries(ESCOLHAS).map(([chave, opcoes]) => {
+      const v = cru[chave];
+      return [chave, typeof v === "string" && opcoes.includes(v) ? v : null];
+    }),
+  );
+  return Object.values(escolhas).some((v) => v !== null) ? escolhas : null;
+}

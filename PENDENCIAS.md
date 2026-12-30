@@ -8,7 +8,7 @@ Lista bruta do que ainda está em aberto. O contexto de cada item está no `PROG
 - `#N` é o número estável da pendência em `PROGRESSO.md › Pendências e decisões em aberto`. Item sem número não tem entrada lá.
 - Sem explicação aqui: uma linha por item.
 
-*Atualizado em 2026-12-27.*
+*Atualizado em 2026-12-29.*
 
 ---
 
@@ -81,6 +81,7 @@ Spec e plano de 2026-10-23; branch `feat/ocr-notificacao`. Nada vai ao ar antes 
 
 Spec e plano de 2026-12-24.
 
+- **Publicar as escolhas do cliente** — migration `20261229000000` → contêiner do pipeline → `form-submit`, nessa ordem; depois, um pedido de teste e conferir `escolhas_do_cliente` no JSON. → Sessão de 29/12/2026
 - **Privacidade e exclusão a pedido** — os registros ficam até o cliente pedir a exclusão dos dados (decisão do Klaus, 26/12/2026). A seção 6 da política já diz isso (27/12/2026); convém um advogado conferir a guarda sem prazo antes do lançamento. Roteiro em rascunho: `docs/exclusao-a-pedido.md`, aguardando o Klaus. → Sessão de 24/12/2026
 - *Menores da revisão final:* rascunho cortado pelo limite de tokens não entra no registro (`texto_da_resposta` lança antes; só fica o motivo da falha); `upload_to_storage` não tem teste próprio (os testes do worker a substituem), e uma quebra ali só apareceria como aviso no log. → Sessão de 24/12/2026
 

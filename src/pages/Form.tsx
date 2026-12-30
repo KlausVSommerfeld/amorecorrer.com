@@ -12,10 +12,12 @@ import {
   chaveDoCaso,
   conducaoParaEnvio,
   erroDaDataLimite,
+  escolhasParaEnvio,
   lerRespostas,
   mesclarComRascunho,
   OPCOES_CONDUCAO,
-  paraCamposDoFormulario
+  paraCamposDoFormulario,
+  type RespostasQuestionario
 } from '../lib/questionario';
 import AjudaSemVersao from '../components/questionario/AjudaSemVersao';
 import { VELOCIDADE_MAXIMA, consideradaMaiorQueAferida, velocidadeAltaDemais } from '../lib/velocidade';
@@ -319,6 +321,8 @@ const Form = () => {
   // O que a leitura da notificação preencheu: a etiqueta "confira" some quando o
   // cliente muda o valor (spec 2026-10-23, §6.3).
   const daLeituraRef = useRef<CamposDaLeitura | null>(null);
+  // Respostas do questionário deste caso: vão no envio como escolhas, para auditoria.
+  const respostasRef = useRef<RespostasQuestionario | null>(null);
   const lida = (campo: keyof CamposDaLeitura) =>
     veioDaLeitura(formData[campo], daLeituraRef.current?.[campo])
       ? <EtiquetaLida identificador={IDENTIFICADORES.includes(campo)} />
@@ -416,6 +420,7 @@ const Form = () => {
     const guardada = caseId ? lerLeituraGuardada(arm, chaveDaNotificacao(caseId)) : null;
     daLeituraRef.current = guardada ? camposDaLeitura(guardada.leitura) : null;
     const respostas = caseId ? lerRespostas(arm, chaveDoCaso(caseId)) : null;
+    respostasRef.current = respostas;
     setFormData(prev => {
       const comLeitura = daLeituraRef.current ? { ...prev, ...daLeituraRef.current } : prev;
       const comQuestionario = respostas ? { ...comLeitura, ...paraCamposDoFormulario(respostas) } : comLeitura;
@@ -754,6 +759,7 @@ const Form = () => {
       justificativa: data.versao === 'propria' ? data.justificativa.trim() || null : null,
       data_limite_protocolo: data.data_limite || null,
       ...conducaoParaEnvio(data.cliente_conduzia),
+      escolhas_do_cliente: escolhasParaEnvio(data, respostasRef.current, daLeituraRef.current !== null),
 
       velocidade_permitida: Number.isFinite(vPermitida) ? vPermitida : null,
       velocidade_aferida: Number.isFinite(vAferida) ? vAferida : null,

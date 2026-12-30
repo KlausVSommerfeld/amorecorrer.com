@@ -206,6 +206,8 @@ CAMPOS_INTERNOS = frozenset(
         # Código da tabela da SENATRAN: vai ao quadro da peça pelo código; o modelo
         # recebe o enquadramento pela base (spec 2026-10-15, §6.2).
         "codigo_enquadramento",
+        # O que o cliente marcou no site: só para o registro de auditoria.
+        "escolhas_do_cliente",
         # Controle do aviso ao operador (alerta.py).
         "alertado_em",
         # Dados pessoais (27/12/2026): a qualificação e o fecho são do código

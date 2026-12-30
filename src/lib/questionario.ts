@@ -28,6 +28,31 @@ export function conducaoParaEnvio(v: string): { cliente_conduzia: boolean | null
   return { cliente_conduzia: null, cliente_passageiro: null }
 }
 
+/** O que o cliente marcou e não tem coluna própria: só para o registro de auditoria.
+ *  `null` é "não se sabe" (formulário aberto em outro aparelho). A Edge confere os
+ *  valores (`supabase/functions/form-submit/campos.ts`). */
+export type EscolhasDoCliente = {
+  relato: 'contou' | 'dispensou' | null
+  multa_de_radar: 'sim' | 'nao' | null
+  dados_do_auto: 'leitura' | 'digitados' | null
+  enquadramento: 'lista' | 'digitado' | null
+}
+
+/** `form` é o que está sendo enviado; `respostas`, o questionário guardado do caso;
+ *  `temLeitura`, se a leitura da notificação preencheu este formulário. */
+export function escolhasParaEnvio(
+  form: { versao: string; amparoLegal: string; codigoEnquadramento: string },
+  respostas: Pick<RespostasQuestionario, 'multa_de_radar'> | null,
+  temLeitura: boolean,
+): EscolhasDoCliente {
+  return {
+    relato: form.versao === 'propria' ? 'contou' : form.versao === 'sem_versao' ? 'dispensou' : null,
+    multa_de_radar: respostas?.multa_de_radar || null,
+    dados_do_auto: temLeitura ? 'leitura' : respostas ? 'digitados' : null,
+    enquadramento: form.codigoEnquadramento ? 'lista' : form.amparoLegal.trim() ? 'digitado' : null,
+  }
+}
+
 export type RespostasQuestionario = {
   versao_formato: 1
   estagio: string

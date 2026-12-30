@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { clienteConduzia, clientePassageiro, codigoEnquadramento, dataLimiteProtocolo } from './campos.ts'
+import { clienteConduzia, clientePassageiro, codigoEnquadramento, dataLimiteProtocolo, escolhasDoCliente } from './campos.ts'
 
 test('booleano de verdade passa como está', () => {
   assert.equal(clienteConduzia(true), true)
@@ -63,5 +63,18 @@ test('clientePassageiro: só vale quando o cliente não dirigia (spec 2026-12-27
   for (const [valor, conduzia] of [[true, true], [false, true], [true, null], [true, undefined],
     ['sim', false], [1, false], [undefined, false], [null, false]]) {
     assert.equal(clientePassageiro(valor, conduzia), null, JSON.stringify([valor, conduzia]))
+  }
+})
+
+test('escolhas do cliente: só chave e valor conhecidos passam', () => {
+  const boas = { relato: 'dispensou', multa_de_radar: 'sim', dados_do_auto: 'leitura', enquadramento: 'lista' }
+  assert.deepEqual(escolhasDoCliente(boas), boas)
+  assert.deepEqual(escolhasDoCliente({ relato: 'contou', multa_de_radar: 'talvez', dados_do_auto: null, extra: 'x' }),
+    { relato: 'contou', multa_de_radar: null, dados_do_auto: null, enquadramento: null })
+})
+
+test('escolhas ausentes ou inválidas viram null, sem recusar o envio', () => {
+  for (const valor of [undefined, null, 'dispensou', 1, [], {}, { relato: ['contou'] }, { relato: 'x' }]) {
+    assert.equal(escolhasDoCliente(valor), null, `valor: ${JSON.stringify(valor)}`)
   }
 })

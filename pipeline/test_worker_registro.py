@@ -201,6 +201,13 @@ class TestWorkerRegistro(unittest.TestCase):
             with self.subTest(na_peca=valor):
                 self.assertIn(valor, texto_da_peca)
 
+    def test_escolhas_do_cliente_vao_ao_registro_e_nao_ao_modelo(self):
+        escolhas = {"relato": "dispensou", "multa_de_radar": "sim", "dados_do_auto": "leitura", "enquadramento": "lista"}
+        self.rodar(case={"escolhas_do_cliente": escolhas})
+        [d] = self.registros()
+        self.assertEqual(d["dados_do_cliente"]["escolhas_do_cliente"], escolhas)
+        self.assertNotIn("dispensou", d["ia"]["usuario"] + d["ia"]["sistema"])
+
     def test_falha_do_registro_nao_impede_o_email(self):
         def upload(caminho):
             if caminho.endswith(".json"):

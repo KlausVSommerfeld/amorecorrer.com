@@ -591,6 +591,14 @@ class TestResumoDoCliente(unittest.TestCase):
             "Seu relato:\n"
             '"Linha 1\nLinha 2"'))
 
+    def test_sem_relato_o_email_diz(self):
+        # 29/12/2026: sem relato, o e-mail calava, e o cliente não via que faltava.
+        linha = "Seu relato: nenhum. A defesa usa só os dados do auto."
+        for vazio in (None, "", "  "):
+            with self.subTest(vazio=vazio):
+                self.assertTrue(resumo_do_cliente(dict(self.COMPLETO, justificativa=vazio)).endswith(linha))
+        self.assertNotIn(linha, resumo_do_cliente(self.COMPLETO))
+
     def test_quem_dirigia(self):
         self.assertIn("Quem dirigia: você\n", resumo_do_cliente(dict(self.COMPLETO, cliente_conduzia=True)))
         sem_resposta = {k: v for k, v in self.COMPLETO.items() if k != "cliente_conduzia"}

@@ -12,7 +12,7 @@ import {
   naoAplicavel,
   type Verificacao,
 } from "./verificacao.ts";
-import { clienteConduzia, clientePassageiro, codigoEnquadramento, dataLimiteProtocolo } from "./campos.ts";
+import { clienteConduzia, clientePassageiro, codigoEnquadramento, dataLimiteProtocolo, escolhasDoCliente } from "./campos.ts";
 import { entregar, statusDoFormulario, type DepsEntrega } from "../_shared/entrega.ts";
 import {
   PREFLIGHT_HEADERS,
@@ -330,6 +330,8 @@ Deno.serve(async (req) => {
       data_limite_protocolo: dataLimiteProtocolo(norm.data_limite_protocolo, norm.data_infracao),
       // Também fora do dup_guard. Só o formato; quem traduz o código é o pipeline.
       codigo_enquadramento: codigoEnquadramento(norm.codigo_enquadramento),
+      // Também fora do dup_guard. Só auditoria (registro JSON do pipeline).
+      escolhas_do_cliente: escolhasDoCliente(norm.escolhas_do_cliente),
       dup_guard,
       verificacao_medidor: verificacao,
       updated_at: new Date().toISOString()

@@ -118,6 +118,16 @@ Detalhe de cada um na entrada de sessão correspondente, ao fim do arquivo.
 - **Dois conjuntos de `.env`** (pendência 13) — decidir o canônico e apagar o outro.
 - **`tests/edge-functions/README.md` desatualizado** — e nenhum dos quatro scripts cobre PDF ou e-mail.
 
+## Sessão de 29/12/2026 — Escolhas do cliente no registro de auditoria (branch `feat/ocr-notificacao`)
+
+No teste real, o relato veio nulo e o registro não dizia se o Klaus o tinha dispensado ou se o texto se perdera (ele dispensou). O site não enviava a opção marcada.
+
+- **Registro:** coluna nova `form_submissions.escolhas_do_cliente` (`jsonb`, migration `20261229000000`), que entra em `dados_do_cliente` no JSON: `relato` (contou/dispensou), `multa_de_radar` (sim/nao), `dados_do_auto` (leitura/digitados) e `enquadramento` (lista/digitado). `null` é "não se sabe": formulário aberto em outro aparelho. As demais respostas já tinham coluna. A `form-submit` só aceita chave e valor conhecidos, e nunca recusa o envio por isso; a coluna está em `CAMPOS_INTERNOS`, fora da IA.
+- **E-mail:** sem relato, o bloco "O que você nos informou" diz "Seu relato: nenhum. A defesa usa só os dados do auto."
+- **Testes:** pipeline 335, `radar:test` 210, `tsc` sem erro; pgTAP de RLS 53, entrega 29 e aviso 30, com a migration no banco local.
+
+**Não publicado.** Ordem: migration → pipeline → `form-submit` → site. Com a Edge antes do pipeline, a coluna iria crua à IA.
+
 ## Sessão de 28/12/2026 — Aviso e reenvio de caso pago sem entrega (branch `feat/ocr-notificacao`)
 
 Spec `docs/superpowers/specs/2026-12-27-caso-pago-sem-entrega-design.md`, aprovada pelo Klaus: aviso só para ele, reenvio manual, cliente não é avisado. Publicado em 29/12/2026, com autorização do Klaus: migration na nuvem, depois os contêineres. Conferido: varredura ligada e sem caso parado, comando recusando um caso já entregue, funções fechadas para a chave anônima. Teste real aprovado na noite de 29/12 (`CASO_696db51f…`, sandbox do Stripe): com o SMTP do contêiner desligado, a peça foi gerada, o e-mail falhou três vezes e o caso foi a `failed`; o aviso não saiu nem marcou o caso. Religado, o aviso saiu em 6 s. O Klaus rodou o comando: um só e-mail ao cliente, PDF com o mesmo sha256, caso `completed`. No registro, nenhum dos sete dados pessoais foi ao modelo, e a peça os traz. O pedido veio sem relato.

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  CHAVE_ATUAL, OPCOES_CONDUCAO, RESPOSTAS_VAZIAS, apagarRespostas, conducaoParaEnvio, naoDirigia, chaveDoCaso, diasAteDataLimite, erroDaDataLimite, erroDoPasso, telaInicial, textoDoPrazo,
+  CHAVE_ATUAL, OPCOES_CONDUCAO, escolhasParaEnvio, RESPOSTAS_VAZIAS, apagarRespostas, conducaoParaEnvio, naoDirigia, chaveDoCaso, diasAteDataLimite, erroDaDataLimite, erroDoPasso, telaInicial, textoDoPrazo,
   gravarRespostas, hojeLocal, lerRespostas, mesclarComRascunho, paraCamposDoFormulario, vincularAoCaso,
   type Armazenamento, type RespostasQuestionario,
 } from './questionario.ts'
@@ -259,4 +259,18 @@ test('condução: rascunho com qualquer das respostas é lido, e o antigo com "n
 
 test('condução: o aviso de indicar o condutor vale para quem não dirigia', () => {
   assert.deepEqual(['', 'sim', 'passageiro', 'nao'].map(naoDirigia), [false, false, true, true])
+})
+
+// 29/12/2026: relato vazio no registro não dizia se foi escolha ou texto perdido.
+test('escolhas para auditoria: o que o cliente marcou, não o que se deduz', () => {
+  const envio = { versao: 'sem_versao', amparoLegal: 'art. 218, I', codigoEnquadramento: '7455-0' }
+  assert.deepEqual(escolhasParaEnvio(envio, { multa_de_radar: 'sim' }, true),
+    { relato: 'dispensou', multa_de_radar: 'sim', dados_do_auto: 'leitura', enquadramento: 'lista' })
+  assert.deepEqual(escolhasParaEnvio({ ...envio, versao: 'propria', codigoEnquadramento: '' }, { multa_de_radar: 'nao' }, false),
+    { relato: 'contou', multa_de_radar: 'nao', dados_do_auto: 'digitados', enquadramento: 'digitado' })
+})
+
+test('escolhas: em outro aparelho, sem as respostas guardadas, o que não se sabe fica nulo', () => {
+  assert.deepEqual(escolhasParaEnvio({ versao: '', amparoLegal: '', codigoEnquadramento: '' }, null, false),
+    { relato: null, multa_de_radar: null, dados_do_auto: null, enquadramento: null })
 })

@@ -656,10 +656,10 @@ def resumo_do_cliente(case: dict[str, Any]) -> str:
         ("Quem dirigia", quem),
     ]
     linhas = [f"{rotulo}: {valor}" for rotulo, valor in itens if valor]
-    if relato:
-        linhas.append(f'Seu relato:\n"{relato}"')
-    if not linhas:
+    if not linhas and not relato:
         return ""
+    linhas.append(f'Seu relato:\n"{relato}"' if relato
+                  else "Seu relato: nenhum. A defesa usa só os dados do auto.")
     return (
         "O QUE VOCÊ NOS INFORMOU\n"
         "Confira com a peça antes de protocolar. Este resumo é só para você: não o "
