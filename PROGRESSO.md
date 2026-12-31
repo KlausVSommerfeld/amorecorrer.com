@@ -118,6 +118,14 @@ Detalhe de cada um na entrada de sessão correspondente, ao fim do arquivo.
 - **Dois conjuntos de `.env`** (pendência 13) — decidir o canônico e apagar o outro.
 - **`tests/edge-functions/README.md` desatualizado** — e nenhum dos quatro scripts cobre PDF ou e-mail.
 
+## Sessão de 31/12/2026 — Aviso de saldo baixo do DeepSeek (branch `feat/ocr-notificacao`)
+
+Spec `docs/superpowers/specs/2026-12-31-aviso-de-saldo-deepseek-design.md`, aprovada pelo Klaus. Publicado no mesmo dia, com autorização dele, só no contêiner do pipeline: código igual ao do repositório, túnel 200, conexão com o Resend 6 de 6, as duas vigias ligadas e nenhuma falha no log. O primeiro e-mail real só sai quando o saldo baixar.
+
+- **`pipeline/saldo.py`**, ligado no `main.py`: consulta o saldo a cada hora e manda um e-mail por nível (abaixo de US$ 1,00; abaixo de US$ 0,25 ou conta bloqueada) para `ALERTA_EMAIL`.
+- **Conferido:** a leitura das fotos usa a mesma chave (sha256 do secret da Supabase igual ao do `.env`). Com o código novo numa pasta temporária do contêiner e o envio trocado por impressão, a consulta real funcionou: silêncio com o limite de US$ 1,00 e um aviso com o limite forçado a US$ 10,00.
+- Pipeline: 357 testes. As medições no DeepSeek passam a usar poucas peças, a pedido do Klaus.
+
 ## Sessão de 31/12/2026 — Relato de emergência não vira confissão (branch `feat/ocr-notificacao`)
 
 No `CASO_247a8faf…`, de "Tive que levar minha esposa ao hospital" a peça tirou "no momento da abordagem" e "contextualiza a conduta no momento da autuação". Publicado no mesmo dia, com autorização do Klaus, só no contêiner do pipeline: código igual ao do repositório, túnel 200, conexão com o Resend 6 de 6, varredura ligada. Nenhuma peça real saiu ainda com a regra.

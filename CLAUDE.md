@@ -59,6 +59,8 @@ Quatro runtimes independentes encadeados por um `case_id`:
 
 **Caso pago sem entrega** (28/12/2026): `pipeline/alerta.py` roda com o FastAPI, pergunta ao Express a cada 5 minutos (`casos_sem_entrega()`: `failed`, `generating` há mais de 15 min, `pending` há mais de 10 min) e manda um e-mail por lote para `ALERTA_EMAIL`, uma vez por caso (`alertado_em`), sem dado do cliente. O conserto é manual: `docker exec -it deploy-pipeline-1 python reenviar.py CASO_…` reenvia o PDF guardado ou refaz a peça, com confirmação. `reabrir_entrega` é a trava, e conta os 15 minutos por `dispatches.updated_at`: o gatilho carimba o `updated_at` do formulário quando o aviso é marcado. Ela não olha se o e-mail já saiu; quem olha é o `reenviar.py` (`generated_documents.status = 'emailed'`).
 
+**Saldo do DeepSeek** (31/12/2026): `pipeline/saldo.py` consulta a conta a cada hora e avisa `ALERTA_EMAIL`, uma vez por nível (abaixo de US$ 1,00 e de US$ 0,25). Peças e leitura das fotos usam a mesma conta; sem saldo a API responde 402 e o caso vai a `failed`. Medição com peças reais no modelo gasta esse saldo: usar poucas.
+
 **Contrato do 202:** a Edge (pela reserva) só leva o caso a `document_status = generating`. Quem fecha o ciclo é o Express. Se o pipeline responder outro 2xx, a Edge chama `confirm_dispatch` ela mesma (caminho legado); não-2xx, erro de rede ou tempo esgotado (10 s) devolvem o caso a `pending` (`devolver_entrega`). Mexer nesse status code quebra a divisão de responsabilidades.
 
 ### Cadeia de confiança HMAC

@@ -111,6 +111,17 @@ class TestVigiar(unittest.TestCase):
         self.assertIn("RuntimeError", logs.output[0])
         self.assertNotIn("DADO-PESSOAL", "".join(logs.output))
 
+    def test_o_log_diz_qual_vigia_falhou(self):
+        async def rodar():
+            raise OSError
+
+        async def dormir(_s):
+            raise asyncio.CancelledError
+
+        with self.assertLogs("alerta", "WARNING") as logs, self.assertRaises(asyncio.CancelledError):
+            asyncio.run(alerta.vigiar(rodar, 3600.0, dormir, nome="consulta do saldo do DeepSeek"))
+        self.assertIn("consulta do saldo do DeepSeek falhou erro=OSError", logs.output[0])
+
 
 class TestTextoDoAviso(unittest.TestCase):
     def test_cada_situacao_diz_o_que_houve(self):

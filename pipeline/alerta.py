@@ -92,11 +92,12 @@ async def vigiar(
     rodar: Callable[[], Awaitable[None]],
     intervalo: float = INTERVALO_S,
     dormir: Callable[[float], Awaitable[None]] = asyncio.sleep,
+    nome: str = "varredura de casos sem entrega",
 ) -> None:
     """Para sempre. Uma volta que falha (Express reiniciando, SMTP fora) só vai ao log."""
     while True:
         try:
             await rodar()
         except Exception as e:
-            log.warning("varredura de casos sem entrega falhou erro=%s", type(e).__name__)
+            log.warning("%s falhou erro=%s", nome, type(e).__name__)
         await dormir(intervalo)

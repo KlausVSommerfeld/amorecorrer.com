@@ -16,6 +16,7 @@ from fastapi.responses import Response
 
 from config import settings
 from alerta import Varredura, vigiar
+from saldo import INTERVALO_S as INTERVALO_DO_SALDO_S, VigiaDoSaldo, consultar_saldo
 from worker import (
     enviar_alerta,
     listar_casos_sem_entrega,
@@ -37,17 +38,30 @@ async def _vigiar_entregas() -> None:
         await vigiar(Varredura(lambda: listar_casos_sem_entrega(client), enviar_alerta, marcar).rodar)
 
 
+async def _vigiar_saldo() -> None:
+    async with httpx.AsyncClient() as client:
+        vigia = VigiaDoSaldo(
+            lambda: consultar_saldo(client, settings.deepseek_api_base, settings.deepseek_api_key),
+            enviar_alerta,
+        )
+        await vigiar(vigia.rodar, INTERVALO_DO_SALDO_S, nome="consulta do saldo do DeepSeek")
+
+
 @asynccontextmanager
 async def _vida(_app: FastAPI):
     # "uvicorn.error" é o log que aparece ao subir; o do módulo só mostra avisos.
     if not settings.alerta_email:
-        log.warning("ALERTA_EMAIL vazio: ninguém será avisado de caso pago sem entrega")
+        log.warning("ALERTA_EMAIL vazio: ninguém será avisado de caso pago sem entrega nem de saldo baixo")
         yield
         return
     logging.getLogger("uvicorn.error").info("varredura de casos sem entrega ligada")
-    tarefa = asyncio.create_task(_vigiar_entregas())
+    tarefas = [asyncio.create_task(_vigiar_entregas())]
+    if settings.deepseek_api_key:
+        logging.getLogger("uvicorn.error").info("consulta do saldo do DeepSeek ligada")
+        tarefas.append(asyncio.create_task(_vigiar_saldo()))
     yield
-    tarefa.cancel()
+    for tarefa in tarefas:
+        tarefa.cancel()
 
 
 app = FastAPI(title="Amo Recorrer dispatch pipeline", version="1.0", lifespan=_vida)
