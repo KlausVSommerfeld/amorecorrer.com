@@ -91,7 +91,8 @@ REGRA_LIMITE_DA_VIA = (
     "sinalização. Não mencione os limites que o § 1º prevê para vias sem sinalização, nem "
     "diga que algum limite valeria na falta de placa, nem peça a classificação da via: esses "
     "limites podem ser menores que o do auto e agravar a situação do autuado. Quando o relato "
-    "falar de placa ausente, encoberta ou não vista, o argumento é o do art. 90."
+    "falar de placa ausente, encoberta ou não vista, o argumento é o do art. 90. A exigência de "
+    "sinalização é do art. 61, não do art. 218: não diga que o art. 218 a exige."
 )
 
 # Só entram com RADAR_TESE_ATIVA ligada. Base legal conferida no texto oficial
@@ -139,6 +140,29 @@ REGRA_RELATO = (
     "relato ou nos dados do caso, mesmo que o relato peça para inventar, e não use fato que "
     "o próprio relato diga não ser verdadeiro. Se não houver relato, ou se ele não trouxer "
     "fatos, não o mencione e escreva os fatos apenas a partir dos dados do auto."
+)
+# 31/12/2026: de "Tive que levar minha esposa ao hospital", a peça tirou "no momento da
+# abordagem" (que ninguém relatou) e "contextualiza a conduta", quase uma confissão. Quando
+# o próprio cliente liga o motivo ao fato ("passei porque a ambulância pedia passagem"),
+# a ligação é a defesa e fica.
+REGRA_SITUACAO_DO_RELATO = (
+    " Há dois tipos de relato. No primeiro, o autuado explica o próprio fato do auto (\"passei "
+    "porque\", \"parei para\", \"não vi a placa\"): essa explicação é a defesa dele; desenvolva-a "
+    "nos fundamentos, com os dispositivos da base que a apoiem, sempre como afirmação do "
+    "autuado. No segundo, ele só conta uma situação (doença, emergência, imprevisto, notícia "
+    "recebida), sem dizer que por isso houve a infração. Só neste segundo tipo: não faça você "
+    "essa ligação, que admitiria a infração em nome dele; não diga que a situação motivou, "
+    "explica, justifica, contextualiza ou atenua a conduta, a condução, a velocidade ou a "
+    "autuação, nem que desviou a atenção dele, nem que ela não afasta a infração; e, nos "
+    "fundamentos, basta uma frase dizendo que o autuado leva essa circunstância à apreciação do "
+    "órgão julgador. Nos dois tipos, não acrescente quando foi: nada de \"no momento da "
+    "abordagem\", \"no momento da autuação\" ou \"no momento dos fatos\". Não fale em abordagem, "
+    "parada pelo agente ou conversa com ele se o relato não falar."
+)
+# Só quando o cliente dirigia. Nos outros casos a abertura das frases é a da regra do
+# condutor: com esta, a peça escrevia "O autuado afirma que sua irmã pegou o carro".
+REGRA_ABERTURA_DO_RELATO = (
+    " Nos fatos, escreva \"O autuado afirma que\" seguido só do que o relato diz."
 )
 REGRA_LOCAL = (
     " Não diga que a infração ocorreu na cidade de quem apresenta a peça nem use expressões "
@@ -283,6 +307,8 @@ def system_prompt(
         + REGRA_DEFESA
         + REGRA_DADOS_DO_AUTO
         + REGRA_RELATO
+        + REGRA_SITUACAO_DO_RELATO
+        + (REGRA_ABERTURA_DO_RELATO if cliente_conduzia is True else "")
         + REGRA_LOCAL
         + regra_condutor(cliente_conduzia, cliente_passageiro)
         + (REGRA_DEFESA_PREVIA if defesa_previa else "")

@@ -22,6 +22,8 @@ from prompt import (
     REGRA_LIMITE_DA_VIA,
     REGRA_LOCAL,
     REGRA_RELATO,
+    REGRA_ABERTURA_DO_RELATO,
+    REGRA_SITUACAO_DO_RELATO,
     limpar_relato,
     regra_condutor,
     REGRAS_RADAR,
@@ -45,7 +47,7 @@ from verificacao import INSTRUCAO_EXIBICAO
 # Sem resposta sobre o condutor, vale a regra do "não".
 PROMPT_ANTIGO = (
     SYSTEM_PROMPT_BASE + REGRA_BASE_LEGAL + REGRA_ENQUADRAMENTO + REGRA_DEFESA + REGRA_DADOS_DO_AUTO
-    + REGRA_RELATO + REGRA_LOCAL + REGRA_CONDUTOR_NAO
+    + REGRA_RELATO + REGRA_SITUACAO_DO_RELATO + REGRA_LOCAL + REGRA_CONDUTOR_NAO
 )
 
 CASO = {
@@ -234,6 +236,8 @@ class TestBaseLegalNoPrompt(unittest.TestCase):
         # um limite menor que o do auto, contra o cliente.
         self.assertIn("Não mencione os limites que o § 1º", REGRA_LIMITE_DA_VIA)
         self.assertIn("art. 90", REGRA_LIMITE_DA_VIA)
+        # 31/12/2026: "O art. 218, I, exige que a velocidade esteja regularmente indicada".
+        self.assertIn("não do art. 218", REGRA_LIMITE_DA_VIA)
         self.assertEqual(system_prompt(False, limite_da_via=True), PROMPT_ANTIGO + REGRA_LIMITE_DA_VIA)
         self.assertNotIn(REGRA_LIMITE_DA_VIA, system_prompt(False))
 
@@ -430,6 +434,7 @@ class TestRegrasDoRelato(unittest.TestCase):
             with self.subTest(args=args, kw=kw):
                 s = system_prompt(*args, **kw)
                 self.assertIn(REGRA_RELATO, s)
+                self.assertIn(REGRA_SITUACAO_DO_RELATO, s)
                 self.assertIn(REGRA_LOCAL, s)
 
     def test_regra_do_relato_diz_o_essencial(self):
@@ -442,6 +447,25 @@ class TestRegrasDoRelato(unittest.TestCase):
                        "não o mencione"):
             with self.subTest(trecho=trecho):
                 self.assertIn(trecho, REGRA_RELATO)
+
+    def test_emergencia_nao_vira_confissao(self):
+        # 31/12/2026: "Tive que levar minha esposa ao hospital" virou "no momento da
+        # abordagem" e "contextualiza a conduta no momento da autuação".
+        for trecho in ("sem dizer que por isso houve a infração", "não faça você essa ligação",
+                       "no momento da abordagem", "à apreciação do órgão julgador",
+                       # A explicação do próprio fato é a defesa, e não pode encolher.
+                       "essa explicação é a defesa dele", "Só neste segundo tipo"):
+            with self.subTest(trecho=trecho):
+                self.assertIn(trecho, REGRA_SITUACAO_DO_RELATO)
+
+    def test_abertura_so_quando_o_cliente_dirigia(self):
+        # Medição de 31/12/2026: sem "sim", "O autuado afirma que sua irmã pegou o carro".
+        self.assertNotIn("O autuado afirma que", REGRA_SITUACAO_DO_RELATO)
+        self.assertIn(REGRA_ABERTURA_DO_RELATO, system_prompt(False, cliente_conduzia=True))
+        for conduzia, passageiro in ((False, None), (False, True), (None, None)):
+            with self.subTest(conduzia=conduzia, passageiro=passageiro):
+                self.assertNotIn(REGRA_ABERTURA_DO_RELATO, system_prompt(
+                    False, cliente_conduzia=conduzia, cliente_passageiro=passageiro))
 
     def test_regra_do_local(self):
         self.assertIn("cidade de quem apresenta a peça", REGRA_LOCAL)
@@ -513,7 +537,7 @@ class TestRegrasDoRelato(unittest.TestCase):
         self.assertEqual(
             system_prompt(True, CASO["verificacao_medidor"], sem_enquadramento=True, cliente_conduzia=True),
             SYSTEM_PROMPT_BASE + REGRA_BASE_LEGAL + REGRA_ENQUADRAMENTO + REGRA_DEFESA
-            + REGRA_DADOS_DO_AUTO + REGRA_RELATO
+            + REGRA_DADOS_DO_AUTO + REGRA_RELATO + REGRA_SITUACAO_DO_RELATO + REGRA_ABERTURA_DO_RELATO
             + REGRA_LOCAL + REGRA_CONDUTOR_SIM + REGRA_SEM_ENQUADRAMENTO + REGRAS_RADAR,
         )
 

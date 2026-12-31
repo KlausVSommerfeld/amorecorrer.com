@@ -28,6 +28,8 @@ Lista bruta do que ainda está em aberto. O contexto de cada item está no `PROG
 - **`.env.production`** — 13 valores ainda como `SUBSTITUA_`. → `CLAUDE.md › Variáveis de ambiente`
 - **Criar o registro DMARC do `amorecorrer.com`** — `_dmarc.amorecorrer.com` não existe (conferido em 30/12/2026). TXT `v=DMARC1; p=none;` no DNS, pelo Klaus: o domínio está em outra conta da Hostinger. O do `.com.br` já existe. → Sessão de 26–27/12/2026
 - **`amorecorrer.com` levar à mesma página do `amorecorrer.com.br`** — intenção do Klaus, para depois: o `.com` está em outra conta da Hostinger e hoje não abre. → Sessão de 30/12/2026
+- **A peça ainda cita o parentesco de quem usou o carro** — com outra pessoa dirigindo, 2 de 4 peças escreveram "o veículo era utilizado para que sua irmã comprasse um remédio", sem dizer que ela dirigia. Já era assim antes de 31/12. Ganho pequeno; medir com poucas peças. → Sessão de 31/12/2026
+- **Aviso de saldo baixo no DeepSeek** — em 31/12/2026 as medições quase zeraram a conta e a API recusou pedidos (402); o Klaus recarregou (US$ 4,98). Sem saldo, todo pedido pago vai a `failed`. Antes do lançamento, avisar quando estiver baixo (`GET /user/balance`). Medições: poucas peças, a pedido do Klaus. → Sessão de 31/12/2026
 - **`MAIL_FROM` de produção** — ainda `SUBSTITUA_` no `.env.production`; usar `no-reply@amorecorrer.com.br`, o mesmo do `.env` desde 30/12/2026. → Sessão de 30/12/2026
 - **#25 Caixa de e-mail do produto** — contato oficial é Gmail; `no-reply@` sem caminho de resposta. *Decisão do Klaus.* → Sessão de 13–14/09/2026
 - **#17 `VITE_STRIPE_PUBLISHABLE_KEY` `pk_live_…` órfã** — remover ou trocar pela de teste. → Sessão de 03/09/2026
