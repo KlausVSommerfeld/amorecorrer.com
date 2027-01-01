@@ -8,7 +8,7 @@ Lista bruta do que ainda está em aberto. O contexto de cada item está no `PROG
 - `#N` é o número estável da pendência em `PROGRESSO.md › Pendências e decisões em aberto`. Item sem número não tem entrada lá.
 - Sem explicação aqui: uma linha por item.
 
-*Atualizado em 2026-12-30.*
+*Atualizado em 2026-12-31.*
 
 ---
 
@@ -16,18 +16,20 @@ Lista bruta do que ainda está em aberto. O contexto de cada item está no `PROG
 
 - **#11 Endereço estável do pipeline** — desde 15/10/2026 o endereço é fixo **na máquina do Klaus** (contêineres + domínio do ngrok, `deploy/README.md`); falta levá-lo ao VPS para o lançamento. → Sessão de 31/08/2026 · Sessão de 13–15/10/2026 · plano `docs/superpowers/plans/2026-09-17-endereco-estavel-do-pipeline.md` (Task 1 feita):
   - *Menores da revisão final (antes do VPS):* limite de 64 KB no corpo antes do HMAC (Caddyfile e política do ngrok); `npm ci` no `Dockerfile.server`; `test_*.py` fora pelo `.dockerignore`, não por `rm` numa camada posterior; imagens como root, tags flutuantes e sem healthcheck; `.env.vps` enxuto por serviço; `AsyncOpenAI` com `async with`; CLAUDE.md dizer que a precedência do `.env.local` não vale para os contêineres. → Sessão de 13–15/10/2026
+  - **Decisão do Klaus:** comprar o VPS (recomendado: KVM 1 em Campinas, anual ou mensal) ou procurar um na outra conta da Hostinger. A conta conectada não tem VPS. → Sessão de 31/12/2026 (hospedagem)
   - Task 2 — VPS na Hostinger, firewall e acesso *(gasta dinheiro; com o Klaus)*
-  - Task 3 — subdomínio apontando para o VPS
+  - Task 3 — subdomínio apontando para o VPS: usar `pipeline.amorecorrer.com.br`; o plano ainda diz `amorecorrer.com` nas Tasks 3 a 6 e no `MAIL_FROM`, e não traz o `ALERTA_EMAIL`. → Sessão de 31/12/2026 (hospedagem)
   - Task 4 — serviços no VPS com TLS (Caddy)
   - Task 5 — Edge aponta para o endereço novo; fluxo em produção *(manda e-mail real; com o Klaus)*
   - Task 6 — documentação
   - Plano já ajustado em 29/09: o Dockerfile copia todos os `.py` do pipeline (menos os de teste) e a base do CTB (`CTB_DIR=/app/ctb`); `.env.vps` com `DEEPSEEK_MODEL=deepseek-flash`. → Sessão de 29/09/2026 (base legal do CTB)
   - Plano ajustado em 03/10 para o template da peça: o `Dockerfile.pipeline` copia também `pipeline/fontes/` (sem as fontes o pipeline não sobe), e a validação local da Task 1 confere fontes e `pyphen` dentro do contêiner. O `.dockerignore` do plano não as exclui. → Sessão de 02/10/2026 (template da peça)
-- **Hospedagem do frontend** — o site **nunca foi ao ar**: `amorecorrer.com` e `www` não resolvem (conferido em 01/10/2026). É o primeiro deploy, não uma republicação, e leva junto o `Form.tsx` da Fase 4 e o campo da velocidade considerada. Falta: escolher onde (recomendação: o mesmo VPS do #11, com o Caddy servindo o `dist/`), build com as `VITE_*` de produção, fallback de SPA (`/form` vem do redirect do Stripe; `public/.htaccess` já resolve em Apache, no Caddy é um `try_files`), DNS da raiz e do `www`, e `ORIGIN_WHITELIST`/`FRONTEND_URL` da Edge batendo com o domínio. **Só junto com o #11 ou depois dele** — sem pipeline, o cliente paga e não recebe nada. → Sessão de 01/10/2026 · plano do VPS, "Notas de execução"
+- **Hospedagem do frontend** — o site **nunca foi ao ar**: `amorecorrer.com` e `www` não resolvem (conferido em 01/10/2026). É o primeiro deploy, não uma republicação, e leva junto o `Form.tsx` da Fase 4 e o campo da velocidade considerada. Falta: confirmar onde (recomendação desde 31/12/2026: `amorecorrer.com.br`, no plano compartilhado da Hostinger que o Klaus já paga; antes ele precisa dizer se a página "Bundled Page", hoje no ar ali, pode ser substituída), build com as `VITE_*` de produção, fallback de SPA (`/form` vem do redirect do Stripe; `public/.htaccess` já resolve em Apache, no Caddy é um `try_files`), DNS da raiz e do `www`, e `ORIGIN_WHITELIST`/`FRONTEND_URL` da Edge batendo com o domínio. **Só junto com o #11 ou depois dele** — sem pipeline, o cliente paga e não recebe nada. → Sessão de 01/10/2026 · plano do VPS, "Notas de execução"
 - **#2 Preço na conta live** — criar produto e os dois preços em `acct_1RrARg…`, `secrets set STRIPE_PRICE_ID_FULL`; decidir prazo global de campanha vs. por visitante. → 2026-08-15 — Preço cheio fora da promoção
 - **`.env.production`** — 13 valores ainda como `SUBSTITUA_`. → `CLAUDE.md › Variáveis de ambiente`
 - **Criar o registro DMARC do `amorecorrer.com`** — `_dmarc.amorecorrer.com` não existe (conferido em 30/12/2026). TXT `v=DMARC1; p=none;` no DNS, pelo Klaus: o domínio está em outra conta da Hostinger. O do `.com.br` já existe. → Sessão de 26–27/12/2026
 - **`amorecorrer.com` levar à mesma página do `amorecorrer.com.br`** — intenção do Klaus, para depois: o `.com` está em outra conta da Hostinger e hoje não abre. → Sessão de 30/12/2026
+- **Pedido real de teste com relato de emergência** — confere numa peça de verdade a regra nova do relato; nenhuma saiu ainda com ela. O site de teste (`localhost:4173`) está desligado. *Com o Klaus.* → Sessão de 31/12/2026
 - **A peça ainda cita o parentesco de quem usou o carro** — com outra pessoa dirigindo, 2 de 4 peças escreveram "o veículo era utilizado para que sua irmã comprasse um remédio", sem dizer que ela dirigia. Já era assim antes de 31/12. Ganho pequeno; medir com poucas peças. → Sessão de 31/12/2026
 - **`MAIL_FROM` de produção** — ainda `SUBSTITUA_` no `.env.production`; usar `no-reply@amorecorrer.com.br`, o mesmo do `.env` desde 30/12/2026. → Sessão de 30/12/2026
 - **#25 Caixa de e-mail do produto** — contato oficial é Gmail; `no-reply@` sem caminho de resposta. *Decisão do Klaus.* → Sessão de 13–14/09/2026

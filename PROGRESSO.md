@@ -118,6 +118,18 @@ Detalhe de cada um na entrada de sessão correspondente, ao fim do arquivo.
 - **Dois conjuntos de `.env`** (pendência 13) — decidir o canônico e apagar o outro.
 - **`tests/edge-functions/README.md` desatualizado** — e nenhum dos quatro scripts cobre PDF ou e-mail.
 
+## Sessão de 31/12/2026 — Onde hospedar o pipeline e o site (levantamento, sem mudança)
+
+O Klaus perguntou se o plugin da Hostinger permite pôr o sistema num VPS. Só leitura: nada foi comprado, criado ou alterado.
+
+- **Conta conectada ao plugin** (a do `amorecorrer.com.br`): nenhum VPS. Ela tem um plano de hospedagem compartilhada já pago (Unlimited Web Hosting), e o `amorecorrer.com.br` está nele, com uma página de título "Bundled Page". O `amorecorrer.com` fica em outra conta, que não foi consultada: o Klaus reconectou o plugin, mas a conta que entrou foi a mesma.
+- **Preços vistos** (sem impostos): KVM 1, com 1 processador, 4 GB e 50 GB: R$ 39,99 no primeiro mês e R$ 87,99 depois, ou R$ 395,88 no primeiro ano e R$ 815,88 depois. Há data center em Campinas. Parados, Express e pipeline usam cerca de 120 MB.
+- **O plugin faz quase tudo:** gera o link de pagamento (quem paga é o Klaus), configura o servidor, o firewall e o DNS. Comandos no servidor vão por SSH.
+- **Reescrever o pipeline em Node.js para usar o plano compartilhado** (pergunta do Klaus): possível, não recomendado. Segundo a documentação da Hostinger, lá o processo para sem visitas, não há trabalho contínuo e cada pedido é cortado em 120 s; o pipeline redige depois do 202 e mantém duas vigias. Seriam cerca de 3.400 linhas de código e 3.600 de testes, mais uma fila.
+- **Recomendação, ainda sem decisão do Klaus:** Express e pipeline no KVM 1, sem reescrever; site no plano compartilhado que ele já paga. Ficaram sem resposta: gerar o link de pagamento (anual ou mensal) ou procurar um VPS na outra conta.
+
+**Arquivos:** `PENDENCIAS.md`, `PROGRESSO.md`.
+
 ## Sessão de 31/12/2026 — Aviso de saldo baixo do DeepSeek (branch `feat/ocr-notificacao`)
 
 Spec `docs/superpowers/specs/2026-12-31-aviso-de-saldo-deepseek-design.md`, aprovada pelo Klaus. Publicado no mesmo dia, com autorização dele, só no contêiner do pipeline: código igual ao do repositório, túnel 200, conexão com o Resend 6 de 6, as duas vigias ligadas e nenhuma falha no log. O primeiro e-mail real só sai quando o saldo baixar.
